@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Show Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F3F8; --side:#EEE9F2; --surface:#FFFFFF; --surface-2:#F3EEF6; --line:#DDD4E4;
+  --text:#1E1724; --muted:#6E6278; --accent:#B7791F; --accent-ink:#FFFFFF; --accent-soft:#F6E7CC;
+  --mus:#13867C; --sing:#C2416A; --dance:#6F4FD8; --danger:#C0392B;
+  --mus-soft:#D7F0EC; --sing-soft:#F8DCE5; --dance-soft:#E6DFFB;
+  --shadow:0 1px 0 rgba(30,23,36,.04), 0 6px 20px rgba(30,23,36,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16121B; --side:#120F16; --surface:#211B28; --surface-2:#2A2333; --line:#382F43;
+    --text:#F2ECF5; --muted:#A397AE; --accent:#F2B544; --accent-ink:#1E1724; --accent-soft:#3A2F1E;
+    --mus:#4FC3B8; --sing:#F07A9A; --dance:#A98BFF; --danger:#F07466;
+    --mus-soft:#1D3533; --sing-soft:#3A2129; --dance-soft:#2B2442;
+    --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16121B; --side:#120F16; --surface:#211B28; --surface-2:#2A2333; --line:#382F43;
+  --text:#F2ECF5; --muted:#A397AE; --accent:#F2B544; --accent-ink:#1E1724; --accent-soft:#3A2F1E;
+  --mus:#4FC3B8; --sing:#F07A9A; --dance:#A98BFF; --danger:#F07466;
+  --mus-soft:#1D3533; --sing-soft:#3A2129; --dance-soft:#2B2442;
+  --shadow:none; color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+/* Sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px}
+.logo{width:40px;height:40px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.bname{font-weight:700;font-size:16px;line-height:1.15}
+.bsub{color:var(--muted);font-size:12.5px}
+.brand-edit{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;border-radius:8px;display:none}
+.brand-edit:hover{background:var(--surface-2);color:var(--text)}
+.can-write .brand-edit{display:block}
+nav{display:flex;flex-direction:column;gap:3px}
+nav a{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:9px;color:var(--text);text-decoration:none;font-weight:500}
+nav a svg{width:19px;height:19px;flex:none}
+nav a:hover{background:var(--surface-2)}
+nav a[aria-current="page"]{background:var(--surface-2);font-weight:700}
+nav a[data-view="schedule"] svg{color:var(--accent)}
+nav a[data-view="musicians"] svg{color:var(--mus)}
+nav a[data-view="singers"] svg{color:var(--sing)}
+nav a[data-view="dancers"] svg{color:var(--dance)}
+.badge{margin-left:auto;min-width:24px;height:20px;padding:0 7px;border-radius:10px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700;display:grid;place-items:center}
+nav a[aria-current="page"] .badge{background:var(--bg)}
+.side .divider{height:1px;background:var(--line);margin:4px 10px}
+.side-foot{margin-top:auto;color:var(--muted);font-size:12.5px;padding:0 10px}
+
+/* Main */
+main{min-width:0;padding:24px 32px 48px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:28px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.live{background:var(--mus)}
+.tools{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.search{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;width:240px;max-width:100%}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{background:none;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--text)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:var(--surface-2);color:var(--text)}
+.btn.danger{background:none;color:var(--danger);padding-left:4px}
+.lockbtn{display:inline-flex;align-items:center;gap:7px;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
+.lockbtn svg{width:16px;height:16px;flex:none}
+.lockbtn:hover{background:var(--surface-2)}
+.lockbtn.on{border-color:var(--accent);color:var(--accent)}
+.only-write{display:none}
+.can-write .only-write{display:inline-block}
+.notice{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:16px;color:var(--muted);font-size:14px}
+.notice:empty{display:none}
+
+/* Schedule */
+.day{margin-bottom:26px}
+.day-head{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.day-head h2{margin:0;font-size:18px;font-weight:700}
+.day-head .date{color:var(--muted);font-size:14px}
+.tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.events{display:flex;flex-direction:column;gap:10px}
+.event{display:grid;grid-template-columns:132px 1fr;gap:18px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:14px 18px;cursor:pointer;text-align:left;width:100%;box-shadow:var(--shadow)}
+.event:hover{border-color:var(--accent)}
+.event.past{border-left-color:var(--line);opacity:.78}
+.time{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.time small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.ev-title{font-weight:700;font-size:17px;margin:0 0 2px}
+.ev-meta{color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+.ev-notes{color:var(--muted);font-size:14px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:72ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.chip.musicians{background:var(--mus-soft);color:var(--mus)}
+.chip.singers{background:var(--sing-soft);color:var(--sing)}
+.chip.dancers{background:var(--dance-soft);color:var(--dance)}
+
+/* Roster */
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.person:hover{border-color:var(--g)}
+.p-head{display:flex;gap:12px;align-items:center}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--gs);color:var(--g);flex:none}
+.p-name{font-weight:700;font-size:16px;line-height:1.2}
+.p-part{color:var(--muted);font-size:14px}
+.p-contact{font-size:14px;display:flex;flex-direction:column;gap:2px}
+.p-contact a{color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-contact a:hover{text-decoration:underline}
+.p-next{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.p-next b{color:var(--text);font-weight:600}
+.g-musicians{--g:var(--mus);--gs:var(--mus-soft)}
+.g-singers{--g:var(--sing);--gs:var(--sing-soft)}
+.g-dancers{--g:var(--dance);--gs:var(--dance-soft)}
+
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:44px 24px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--text);margin:0 0 6px;font-size:18px}
+.empty p{margin:0 0 16px}
+
+/* Dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(10,6,14,.55)}
+.dlg{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{margin:0;font-size:21px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=date],input[type=time],input[type=email],input[type=tel],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;color:var(--text);font-weight:400;font-size:15px;width:100%}
+textarea{min-height:76px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.pick h4{margin:6px 0 6px;font-size:13.5px;color:var(--muted)}
+.pick-list{display:flex;flex-wrap:wrap;gap:6px}
+.pick-list label{flex-direction:row;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-weight:500;color:var(--text);cursor:pointer}
+.pick-list input{accent-color:var(--accent);margin:0}
+.pick-none{font-size:13.5px;color:var(--muted)}
+.dlg-actions{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.dlg-actions .spacer{flex:1}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
+/* Musician schedule sheet */
+:root{--ms-head:#3A3A3A;--ms-head-ink:#FFFFFF;--ms-sub:#ECECEC;--ms-band:#DCDCDC;--ms-alt:#F4F4F4;--ms-line:#C9C9C9;--ms-green:#2E7D32}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ms-head:#2F2839;--ms-head-ink:#F2ECF5;--ms-sub:#2A2333;--ms-band:#332B3E;--ms-alt:#1D1823;--ms-line:#3E3449;--ms-green:#6FCF7A}}
+:root[data-theme="dark"]{--ms-head:#2F2839;--ms-head-ink:#F2ECF5;--ms-sub:#2A2333;--ms-band:#332B3E;--ms-alt:#1D1823;--ms-line:#3E3449;--ms-green:#6FCF7A}
+.mus-tabs{display:inline-flex;margin-bottom:16px}
+.ms-nav{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.ms-nav select{width:auto;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-weight:600}
+.ms-nav .btn.ghost{padding:8px 14px}
+.ms-nav .btn[disabled]{opacity:.4;cursor:default}
+.ms-sheet{max-width:980px}
+.ms-title{background:var(--ms-head);color:var(--ms-head-ink);text-align:center;font-weight:700;font-size:21px;padding:10px 12px;border-radius:10px 10px 0 0}
+.ms-wrap{overflow-x:auto;margin-bottom:22px;border:1px solid var(--ms-line);background:var(--surface)}
+.ms-titlebtn{display:block;width:100%;border:0;font-family:inherit;cursor:pointer}
+.ms-titlebtn:hover{filter:brightness(1.1)}
+.ms-title + .ms-wrap{border-top:0}
+table.ms{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+.ms th,.ms td{border:1px solid var(--ms-line);padding:0;text-align:center;height:32px;font-weight:400}
+.ms th.ms-sub{background:var(--ms-sub);font-weight:700;font-size:16.5px;height:34px}
+.ms thead tr:nth-child(2) th{background:var(--ms-band);font-weight:700}
+.ms th.ms-label{font-weight:700;width:1%;white-space:nowrap;padding:0 12px;text-align:left;font-size:15px}
+.ms-legend{color:var(--muted);font-size:14px;margin:-8px 0 16px}
+.ms-legend a{color:var(--text)}
+.ev-other{max-width:980px;margin-bottom:28px}
+.tm tbody th.tm-role{background:var(--ms-alt);font-weight:700;white-space:nowrap;width:1%}
+.ms tbody tr:nth-child(even) td,.ms tbody tr:nth-child(even) th{background:var(--ms-alt)}
+.ms td.hl{color:var(--ms-green);font-weight:700}
+.ms th.ms-add,.ms td.ms-add{width:44px;background:var(--surface)!important}
+.cellbtn,.cellv{display:block;width:100%;min-height:32px;padding:6px 8px;background:none;border:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer}
+.cellv{cursor:default}
+.cellbtn:hover{background:var(--accent-soft)}
+.cellbtn .ph{color:var(--muted);font-weight:400;opacity:.55}
+.cellbtn.add{color:var(--muted);font-size:13px;font-weight:600}
+label.check{flex-direction:row;align-items:center;gap:8px;color:var(--text);font-weight:500;font-size:15px}
+label.check input{accent-color:var(--ms-green);width:16px;height:16px}
+.dlg .sub{margin:-8px 0 0;color:var(--muted);font-size:14px}
+
+/* Singers + lineup */
+:root{--tm-head:#F3E34A;--tm-ink:#1E1724}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tm-head:#4D4314;--tm-ink:#FFF1A8}}
+:root[data-theme="dark"]{--tm-head:#4D4314;--tm-ink:#FFF1A8}
+.txtbtn{background:none;border:0;padding:2px 4px;margin:-2px -4px;border-radius:6px;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:left}
+.txtbtn:hover{background:var(--accent-soft)}
+.txtbtn.add{color:var(--muted);font-size:14px;font-weight:600}
+.ph{color:var(--muted);opacity:.6;font-weight:400}
+.sg-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:28px;align-items:start;max-width:1100px}
+.sg-doc{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px 28px;box-shadow:var(--shadow)}
+.sg-title{margin:0 0 18px;font-size:22px}
+.sg-sec{margin-bottom:18px}
+.sg-sec h3{margin:0 0 4px;font-size:17px}
+.sg-sec ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.sg-sec li{font-size:16px}
+.sg-day{font-variant-numeric:tabular-nums}
+.sg-members{display:block;color:var(--muted);font-size:13.5px}
+.sg-note{color:var(--danger);font-size:15.5px;margin:18px 0 0;max-width:62ch}
+.sg-side{font-size:18px;margin:0 0 4px}
+.sg-hint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.tm-set{margin-bottom:16px;overflow-x:auto}
+table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size:14.5px}
+.tm th,.tm td{border:1px solid var(--ms-line);padding:3px 8px;text-align:left;height:28px}
+.tm thead th{background:var(--tm-head);color:var(--tm-ink);font-weight:700}
+.tm th.tm-title{text-align:center}
+.tm .txtbtn{display:block;width:calc(100% + 8px);min-height:22px}
+.tm .tm-add{width:36px;background:var(--surface)!important;text-align:center}
+.ms.ln tbody tr td,.ms.ln tbody tr th{background:var(--surface)}
+.ms.ln th.ms-label{width:1%;white-space:nowrap;padding:0 12px;text-align:left}
+.ms.ln tr.ln-gap td{height:14px;padding:0;border-left:0;border-right:0;background:var(--bg)}
+.ms.ln td{padding:5px 8px}
+.ln-sheet{max-width:1600px}
+.ln-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
+@media (max-width:900px){.ln-grid{grid-template-columns:1fr}}
+.ln-sheet .ms-title{border-radius:10px;margin-bottom:16px}
+.ms.ln th.ln-title{background:var(--ms-head);color:var(--ms-head-ink);font-size:18px;height:40px;text-align:center;letter-spacing:.2px}
+.ms.ln th.ln-corner{width:1%}
+.ms.ln{min-width:460px}
+.ms.ln tr.ln-group th{background:var(--ms-sub);font-weight:700;text-align:left;padding:4px 12px;height:28px}
+.ms.ln tr.wl-first td,.ms.ln tr.wl-first th{border-top:2px solid var(--ms-head)}
+.ms th.wl-label{font-size:13.5px;line-height:1.2;padding:4px 6px}
+.ms .wl-team{color:var(--muted);font-size:13px;font-weight:600}
+.ms th.ln-name{text-align:left;padding:0 10px;white-space:nowrap}
+.ms.ln-other td{padding:6px 10px;text-align:left}
+.ms.ln-other th{padding:0 10px}
+.ln-events{margin:4px 0 28px;max-width:100%}
+.ln-foot{margin-top:-8px;color:var(--muted);font-size:14px}
+.ln-note{color:var(--danger);margin:0 0 8px;max-width:72ch}
+.ln-green{color:var(--ms-green);font-weight:700}
+.ln-foot a,.empty a{color:var(--text)}
+.ms .sg-ev{font-weight:700}
+.ms.sg tbody tr td,.ms.sg tbody tr th{background:var(--surface)}
+.ms.sg tr.wl-first td,.ms.sg tr.wl-first th{border-top:2px solid var(--ms-line)}
+.ms.sg .sg-corner{width:72px}
+.ms .sg-empty{color:var(--muted);padding:10px}
+.ms-sheet .sg-note{margin:0 0 8px}
+.sg-teamwrap{max-width:980px;margin-top:28px}
+.sg-teamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:start}
+.sg-teamgrid .tm-set{margin:0}
+@media (max-width:1000px){.sg-layout{grid-template-columns:1fr}}
+
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;padding:14px 12px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}
+  nav{flex-direction:row;overflow-x:auto;gap:4px}
+  nav a{white-space:nowrap;flex:none}
+  .side .divider,.side-foot{display:none}
+  main{padding:18px 16px 40px}
+  .event{grid-template-columns:1fr;gap:6px}
+  .tools{margin-left:0;width:100%}
+  .search{flex:1;width:auto}
+  .row3{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo" id="logo">SC</div>
+      <div>
+        <div class="bname" id="bname">Show Command Center</div>
+        <div class="bsub" id="bsub">Schedule and cast</div>
+      </div>
+      <button class="brand-edit" id="brandEdit" aria-label="Rename" title="Rename">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#schedule" data-view="schedule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>
+        Main Schedule<span class="badge" id="c-schedule">0</span>
+      </a>
+      <a href="#musicians" data-view="musicians">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        Musicians<span class="badge" id="c-musicians">0</span>
+      </a>
+      <a href="#singers" data-view="singers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>
+        Singers<span class="badge" id="c-singers">0</span>
+      </a>
+      <a href="#dancers" data-view="dancers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M8 9l4-2 3 3 4 1M12 7l-1 6 4 3 1 6M11 13l-4 3-3 0"/></svg>
+        Dancers<span class="badge" id="c-dancers">0</span>
+      </a>
+    </nav>
+    <div class="divider"></div>
+    <div class="side-foot" id="sideFoot">Everyone with access sees changes live.</div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <h1 id="vtitle">Main Schedule</h1>
+      <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Connecting…</span></span>
+      <button type="button" class="lockbtn" id="lockBtn"><svg id="lockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="lockText">Unlock Editing</span></button>
+      <div class="tools">
+        <input class="search" id="search" type="search" placeholder="Search" aria-label="Search">
+        <div class="seg" id="filter" role="group" aria-label="Show">
+          <button type="button" data-f="upcoming" aria-pressed="true">Upcoming</button>
+          <button type="button" data-f="past" aria-pressed="false">Past</button>
+          <button type="button" data-f="all" aria-pressed="false">All</button>
+        </div>
+        <button class="btn only-write" id="addBtn" type="button">Add event</button>
+      </div>
+    </div>
+    <div class="notice" id="notice" role="status"></div>
+    <section id="view" aria-live="polite"></section>
+  </main>
+</div>
+
+<dialog id="dlg"><form class="dlg" id="dlgForm" method="dialog"></form></dialog>
+<dialog id="pwDlg"><form class="dlg" id="pwForm" method="dialog" autocomplete="off"><h2>Unlock editing</h2>
+  <p style="margin:0;color:var(--muted);font-size:15px">Enter the leader password to edit the schedule.</p>
+  <label>Password<input type="password" id="pwInput" autocomplete="off" required></label>
+  <p id="pwErr" style="margin:0;color:var(--danger);font-size:14px" hidden>That password isn't right. Try again.</p>
+  <div class="dlg-actions"><span class="spacer"></span><button type="button" class="btn ghost" id="pwCancel">Cancel</button><button type="submit" class="btn">Unlock</button></div></form></dialog>
+<dialog id="cfmDlg"><form class="dlg" method="dialog"><h2>Are you sure?</h2><p id="cfmMsg" style="margin:0;color:var(--muted);font-size:15px"></p>
+  <div class="dlg-actions"><span class="spacer"></span><button type="submit" value="cancel" class="btn ghost">Cancel</button><button type="submit" value="ok" class="btn danger" id="cfmOk">Delete</button></div></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  const GROUPS = {
+    musicians:{label:"Musicians", one:"musician", part:"Instrument", ph:"Guitar, keys, drums…"},
+    singers:{label:"Singers", one:"singer", part:"Voice part", ph:"Lead, soprano, tenor…"},
+    dancers:{label:"Dancers", one:"dancer", part:"Role or style", ph:"Lead, ensemble, hip-hop…"}
+  };
+  const VIEWS = ["schedule","musicians","singers","dancers"];
+  const S = {
+    events:[], people:[], settings:{}, view:"schedule", q:"", filter:"upcoming",
+    db:null, local:false, canWrite:false, gotEvents:false, gotPeople:false,
+    gotSched:false, musList:[], musMonth:null, musTab:"schedule",
+    gotSing:false, sing:[], rteams:{}, singMonth:null, singTab:"schedule", mainTab:"lineup", mainMonth:null,
+    gotDance:false, dance:[], danceMonth:null, danceTab:"schedule"
+  };
+  /* The grid schedule code serves Musicians and Dancers; msKind picks which one. */
+  let msKind="mus";
+  Object.defineProperty(S,"sched",{get(){ return msKind==="dance"?S.dance:S.musList; }, set(v){ if(msKind==="dance") S.dance=v; else S.musList=v; }});
+  Object.defineProperty(S,"month",{get(){ return msKind==="dance"?S.danceMonth:S.musMonth; }, set(v){ if(msKind==="dance") S.danceMonth=v; else S.musMonth=v; }});
+  Object.defineProperty(S,"teams",{get(){ return S.rteams[S.view]||null; }});
+  const msCol=()=>msKind==="dance"?"danceSchedule":"musicSchedule";
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  /* ---------- helpers ---------- */
+  function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function addDays(s,n){ const [y,m,d]=s.split("-").map(Number); const t=new Date(y,m-1,d+n); return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"); }
+  function fmtTime(t){ if(!t) return ""; const [h,m]=t.split(":").map(Number); if(isNaN(h)) return ""; const ap=h>=12?"PM":"AM"; return ((h%12)||12)+":"+String(m||0).padStart(2,"0")+" "+ap; }
+  function dateParts(s){ const [y,m,d]=s.split("-").map(Number); const t=new Date(y,m-1,d);
+    return { wd:t.toLocaleDateString(undefined,{weekday:"long"}), md:t.toLocaleDateString(undefined,{month:"long",day:"numeric",year: y===new Date().getFullYear()?undefined:"numeric"}), short:t.toLocaleDateString(undefined,{month:"short",day:"numeric"}) }; }
+  function initials(n){ return (n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase() || "?"; }
+  function askConfirm(msg,ok){
+    return new Promise(res=>{
+      const d=$("cfmDlg"); $("cfmMsg").textContent=msg; $("cfmOk").textContent=ok||"Delete"; d.returnValue="";
+      d.addEventListener("close",()=>res(d.returnValue==="ok"),{once:true}); d.showModal();
+    });
+  }
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
+  const personById = id => S.people.find(p=>p.id===id);
+
+  /* ---------- data layer ---------- */
+  let localId=0;
+  async function saveDoc(col,id,data){
+    if(!S.canWrite) throw {code:"locked"};
+    if(S.db){
+      if(id) await S.db.collection(col).doc(id).set(data);
+      else await S.db.collection(col).add(data);
+    } else {
+      const arr = col==="events"?S.events:S.people;
+      if(id){ const i=arr.findIndex(x=>x.id===id); if(i>=0) arr[i]={id,...data}; }
+      else arr.push({id:"local"+(++localId),...data});
+      render();
+    }
+  }
+  async function removeDoc(col,id){
+    if(!S.canWrite) throw {code:"locked"};
+    if(S.db) await S.db.collection(col).doc(id).delete();
+    else { const arr=col==="events"?S.events:S.people; const i=arr.findIndex(x=>x.id===id); if(i>=0) arr.splice(i,1); render(); }
+  }
+  async function saveSettings(data){
+    if(!S.canWrite) throw {code:"locked"};
+    if(S.db) await S.db.doc("meta/settings").set(data);
+    else { S.settings=data; renderBrand(); }
+  }
+  async function saveMonth(key,data){
+    if(!S.canWrite) throw {code:"locked"};
+    if(S.db) await S.db.collection(msCol()).doc(key).set(data);
+    else { const i=S.sched.findIndex(x=>x.id===key); const v={id:key,...data}; if(i>=0) S.sched[i]=v; else S.sched.push(v); render(); }
+  }
+  async function removeMonth(key){
+    if(!S.canWrite) throw {code:"locked"};
+    if(S.db) await S.db.collection(msCol()).doc(key).delete();
+    else { S.sched=S.sched.filter(x=>x.id!==key); render(); }
+  }
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  function addMonths(k,n){ const [y,m]=k.split("-").map(Number); const d=new Date(y,m-1+n,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
+  function monthRange(existing){
+    const cur=todayStr().slice(0,7), ex=[...new Set(existing)].sort();
+    const start=ex[0]||cur, last=ex.length&&ex[ex.length-1]>cur?ex[ex.length-1]:cur, end=addMonths(last,12);
+    const out=new Set(ex); for(let k=start;k<=end;k=addMonths(k,1)) out.add(k); return [...out].sort();
+  }
+  const MUS_LABELS=["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"];
+  /* A month with no saved table shows a blank copy of the latest month's layout; it's saved on the first edit. */
+  function tplGrid(list,key,kind){
+    if(!key) return null;
+    const sorted=[...list].sort((a,b)=>a.id.localeCompare(b.id));
+    const prev=[...sorted].reverse().find(x=>x.id<key)||sorted[sorted.length-1], dates=sundays(key);
+    const shape=prev&&prev.tables&&prev.tables.length?prev.tables.map(t=>({title:t.title,labels:(t.rows||[]).map(r=>r.label)}))
+      :(kind==="dance"?[{title:"Sunday Service",labels:["Leader","Dancer","Dancer"]}]:[{title:"Sunday Service",labels:MUS_LABELS},{title:"SOW Training",labels:MUS_LABELS}]);
+    return {id:key,month:key,virtual:true,tables:shape.map(x=>({title:x.title,dates:[...dates],rows:x.labels.map(l=>({label:l,cells:dates.map(()=>({name:"",hl:false}))}))}))};
+  }
+  function tplSing(key){
+    if(!key) return null;
+    const sorted=[...S.sing].sort((a,b)=>a.id.localeCompare(b.id));
+    const prev=[...sorted].reverse().find(x=>x.id<key)||sorted[sorted.length-1];
+    const grids=prev&&prev.sections?prev.sections.filter(x=>x.kind!=="event").map(x=>x.title):[];
+    const titles=grids.length?grids:["Sunday Service","Training"];
+    return {id:key,month:key,virtual:true,note:"",sections:titles.map(t=>({title:t,kind:"grid",items:sundays(key).map(x=>({date:x,team:"",names:""}))}))};
+  }
+  async function mutateMonth(key,fn){
+    const m=S.sched.find(x=>x.id===key)||tplGrid(S.sched,key,msKind); if(!m) return;
+    const {id,virtual,...data}=clone(m); fn(data); data.updatedAt=Date.now(); await saveMonth(key,data);
+  }
+  function handleWriteError(e){
+    const code=e&&e.code;
+    if(code==="locked"){ toast("Editing is locked. Tap Unlock Editing first."); }
+    else if(code==="permission-denied"){ toast("Firestore rules are blocking changes. Check your Firestore rules."); }
+    else if(code==="invalid_argument"){ S.canWrite=false; applyWriteMode(); toast("You have view-only access here."); }
+    else if(code==="quota_exceeded"){ toast("Storage is full. Delete some old entries and try again."); }
+    else if(code==="resource_exhausted"){ toast("Too many changes at once. Wait a moment and try again."); }
+    else toast("Couldn't save. Check your connection and try again.");
+  }
+
+  /* ---------- rendering ---------- */
+  function applyWriteMode(){ $("app").classList.toggle("can-write", S.canWrite); }
+
+  function renderBrand(){
+    const name=(S.settings.name||"").trim()||"Show Command Center";
+    const sub=(S.settings.subtitle||"").trim()||"Schedule and cast";
+    $("bname").textContent=name; $("bsub").textContent=sub; $("logo").textContent=initials(name);
+    document.title=name;
+  }
+
+  function renderCounts(){
+    const t=todayStr();
+    $("c-schedule").textContent=S.events.filter(e=>(e.date||"")>=t).length;
+    for(const g of Object.keys(GROUPS)) $("c-"+g).textContent=S.people.filter(p=>p.group===g).length;
+  }
+
+  function matches(text){ return !S.q || text.toLowerCase().includes(S.q); }
+
+  function renderSchedule(){ return renderEventList(); }
+  function renderEventList(){
+    const t=todayStr();
+    let list=S.events.filter(e=>e.date);
+    if(S.filter==="upcoming") list=list.filter(e=>e.date>=t);
+    if(S.filter==="past") list=list.filter(e=>e.date<t);
+    list=list.filter(e=>matches([e.title,e.venue,e.notes,...(e.people||[]).map(id=>personById(id)?.name||"")].join(" ")));
+    const dir = S.filter==="past" ? -1 : 1;
+    list.sort((a,b)=> dir*((a.date+(a.start||"")).localeCompare(b.date+(b.start||""))));
+    if(!list.length){
+      const none=!S.events.length;
+      return `<div class="empty"><h3>${none?"Nothing scheduled yet":S.q?"No events match your search":S.filter==="past"?"No past events":"No upcoming events"}</h3>
+        <p>${none?"Add rehearsals, sound checks and shows, then pick who needs to be there.":"Try another filter or search."}</p>
+        ${S.canWrite?'<button class="btn" type="button" data-act="add-event">Add event</button>':""}</div>`;
+    }
+    const groups=[]; for(const e of list){ const last=groups[groups.length-1]; if(last&&last.date===e.date) last.items.push(e); else groups.push({date:e.date,items:[e]}); }
+    return groups.map(g=>{
+      const p=dateParts(g.date);
+      const tag = g.date===t?'<span class="tag">Today</span>':g.date===addDays(t,1)?'<span class="tag">Tomorrow</span>':"";
+      return `<div class="day"><div class="day-head"><h2>${esc(p.wd)}</h2><span class="date">${esc(p.md)}</span>${tag}</div>
+        <div class="events">${g.items.map(e=>eventCard(e,g.date<t)).join("")}</div></div>`;
+    }).join("");
+  }
+
+  function eventCard(e,past){
+    const people=(e.people||[]).map(personById).filter(Boolean)
+      .sort((a,b)=>Object.keys(GROUPS).indexOf(a.group)-Object.keys(GROUPS).indexOf(b.group));
+    const time = e.start ? `${esc(fmtTime(e.start))}${e.end?`<small>to ${esc(fmtTime(e.end))}</small>`:""}` : `All day`;
+    const meta=[]; if(e.venue) meta.push(esc(e.venue)); if(e.call) meta.push("Call time "+esc(fmtTime(e.call)));
+    return `<button type="button" class="event${past?" past":""}" data-act="open-event" data-id="${esc(e.id)}">
+      <div class="time">${time}</div>
+      <div><div class="ev-title">${esc(e.title||"Untitled event")}</div>
+        ${meta.length?`<div class="ev-meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>`:""}
+        ${e.notes?`<div class="ev-notes">${esc(e.notes)}</div>`:""}
+        ${people.length?`<div class="chips">${people.map(p=>`<span class="chip ${esc(p.group)}">${esc(p.name)}</span>`).join("")}</div>`:""}
+      </div></button>`;
+  }
+
+  function renderRoster(g){
+    const G=GROUPS[g]; const t=todayStr();
+    let list=S.people.filter(p=>p.group===g).filter(p=>matches([p.name,p.part,p.email,p.phone,p.notes].join(" ")));
+    list.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+    if(!list.length){
+      const none=!S.people.some(p=>p.group===g);
+      return `<div class="empty"><h3>${none?`No ${G.label.toLowerCase()} yet`:"No one matches your search"}</h3>
+        <p>${none?`Add your ${G.label.toLowerCase()} so you can book them into the schedule.`:"Try a different name or part."}</p>
+        ${S.canWrite&&none?`<button class="btn" type="button" data-act="add-person">Add ${G.one}</button>`:""}</div>`;
+    }
+    return `<div class="roster">${list.map(p=>{
+      const booked=S.events.filter(e=>(e.people||[]).includes(p.id)&&(e.date||"")>=t).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")));
+      const next=booked[0];
+      const tel=(p.phone||"").replace(/[^\d+]/g,"");
+      return `<button type="button" class="person g-${esc(g)}" data-act="open-person" data-id="${esc(p.id)}">
+        <div class="p-head"><div class="avatar">${esc(initials(p.name))}</div>
+          <div><div class="p-name">${esc(p.name||"Unnamed")}</div>${p.part?`<div class="p-part">${esc(p.part)}</div>`:""}</div></div>
+        ${(p.phone||p.email)?`<div class="p-contact">${p.phone?`<a href="tel:${esc(tel)}" data-stop>${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>`:""}</div>`:""}
+        <div class="p-next">${next?`Next: <b>${esc(next.title||"Untitled")}</b>, ${esc(dateParts(next.date).short)}${booked.length>1?` and ${booked.length-1} more`:""}`:"Not booked for anything upcoming"}</div>
+      </button>`;}).join("")}</div>`;
+  }
+
+  function render(){
+    try{ renderInner(); }
+    catch(e){ console.error("render failed",e); const el=$("view"); if(el) el.innerHTML='<div class="empty"><h3>Something went wrong showing this page</h3><p>'+esc(String(e&&e.message||e))+'</p></div>'; }
+  }
+  function renderInner(){
+    renderCounts();
+    const v=S.view;
+    msKind = v==="dancers"?"dance":"mus";
+    document.querySelectorAll("nav a").forEach(a=>{ if(a.dataset.view===v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+    $("vtitle").textContent = v==="schedule"?"Main Schedule":GROUPS[v].label;
+    const musSched = (v==="musicians" && S.musTab==="schedule") || (v==="dancers" && S.danceTab==="schedule");
+    const singSched = v==="singers" && S.singTab==="schedule";
+    const lineup = v==="schedule" && S.mainTab==="lineup";
+    $("filter").style.display = (v==="schedule"&&!lineup)?"":"none";
+    $("addBtn").textContent = v==="schedule"?"Add event":(musSched||singSched)?"New month":"Add "+GROUPS[v].one;
+    $("addBtn").style.display = (lineup||musSched||singSched)?"none":"";
+    $("search").style.display = (musSched||singSched||lineup)?"none":"";
+    const loading = S.db && !(S.gotEvents && S.gotPeople && S.gotSched && S.gotSing);
+    if(loading){ $("view").innerHTML='<div class="empty"><p>Loading…</p></div>'; return; }
+    $("view").innerHTML = v==="schedule"? tabsHtml("main-tab",S.mainTab,[["lineup","Monthly lineup"],["events","Events"]],"Main schedule view")+(lineup?renderLineup():renderSchedule())
+      : v==="musicians"? musTabs()+(musSched?renderMusicSchedule():renderRoster(v)+rosterTeams())
+      : v==="singers"? tabsHtml("sing-tab",S.singTab,[["schedule","Schedule"],["roster","Roster"]],"Singers view")+(singSched?renderSingerSchedule():renderRoster(v)+rosterTeams())
+      : v==="dancers"? tabsHtml("dance-tab",S.danceTab,[["schedule","Schedule"],["roster","Roster"]],"Dancers view")+(musSched?(S.db&&!S.gotDance?'<div class="empty"><p>Loading…</p></div>':renderMusicSchedule()):renderRoster(v)+rosterTeams())
+      : renderRoster(v);
+  }
+
+  /* ---------- dialogs ---------- */
+  const dlg=$("dlg"), form=$("dlgForm");
+  let onSubmit=null;
+
+  function openEvent(id){
+    const e = id ? S.events.find(x=>x.id===id) : {date:todayStr(),people:[]};
+    if(!e) return;
+    const ro=!S.canWrite;
+    const picks=Object.keys(GROUPS).map(g=>{
+      const ppl=S.people.filter(p=>p.group===g).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+      return `<div class="pick"><h4>${GROUPS[g].label}</h4>${ppl.length?`<div class="pick-list">${ppl.map(p=>
+        `<label><input type="checkbox" name="people" value="${esc(p.id)}" ${(e.people||[]).includes(p.id)?"checked":""}>${esc(p.name)}</label>`).join("")}</div>`
+        :`<div class="pick-none">No ${GROUPS[g].label.toLowerCase()} added yet.</div>`}</div>`;
+    }).join("");
+    form.innerHTML=`<h2>${ro?esc(e.title||"Event"):id?"Edit event":"Add event"}</h2>
+      <fieldset ${ro?"disabled":""}>
+        <label>Event<input type="text" name="title" required maxlength="120" placeholder="Dress rehearsal" value="${esc(e.title)}"></label>
+        <div class="row3">
+          <label>Date<input type="date" name="date" required value="${esc(e.date)}"></label>
+          <label>Starts<input type="time" name="start" value="${esc(e.start)}"></label>
+          <label>Ends<input type="time" name="end" value="${esc(e.end)}"></label>
+        </div>
+        <div class="row">
+          <label>Venue<input type="text" name="venue" maxlength="120" placeholder="Main hall" value="${esc(e.venue)}"></label>
+          <label>Call time<input type="time" name="call" value="${esc(e.call)}"></label>
+        </div>
+        <label>Notes<textarea name="notes" maxlength="2000" placeholder="Set list, dress code, parking…">${esc(e.notes)}</textarea></label>
+        ${picks}
+      </fieldset>
+      <div class="dlg-actions">
+        ${id&&!ro?'<button type="button" class="btn danger" data-act="delete">Delete event</button>':""}
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-act="close">${ro?"Close":"Cancel"}</button>
+        ${ro?"":`<button type="submit" class="btn">${id?"Save changes":"Add event"}</button>`}
+      </div>`;
+    onSubmit=async fd=>{
+      const data={title:fd.get("title").trim(),date:fd.get("date"),start:fd.get("start")||"",end:fd.get("end")||"",
+        venue:fd.get("venue").trim(),call:fd.get("call")||"",notes:fd.get("notes").trim(),people:fd.getAll("people"),updatedAt:Date.now()};
+      await saveDoc("events",id,data); toast(id?"Event saved":"Event added");
+    };
+    form._delete = id ? async()=>{ if(!(await askConfirm("Delete this event?"))) throw {code:"cancel"}; await removeDoc("events",id); toast("Event deleted"); } : null;
+    dlg.showModal();
+  }
+
+  function openPerson(id,group){
+    const p = id ? S.people.find(x=>x.id===id) : {group};
+    if(!p) return;
+    const G=GROUPS[p.group]||GROUPS.musicians; const ro=!S.canWrite;
+    form.innerHTML=`<h2>${ro?esc(p.name||G.one):id?"Edit "+G.one:"Add "+G.one}</h2>
+      <fieldset ${ro?"disabled":""}>
+        <label>Name<input type="text" name="name" required maxlength="80" value="${esc(p.name)}"></label>
+        <div class="row">
+          <label>${G.part}<input type="text" name="part" maxlength="80" placeholder="${esc(G.ph)}" value="${esc(p.part)}"></label>
+          <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
+        </div>
+        <div class="row">
+          <label>Phone<input type="tel" name="phone" maxlength="40" value="${esc(p.phone)}"></label>
+          <label>Email<input type="email" name="email" maxlength="120" value="${esc(p.email)}"></label>
+        </div>
+        <label>Notes<textarea name="notes" maxlength="2000" placeholder="Availability, sizes, gear…">${esc(p.notes)}</textarea></label>
+      </fieldset>
+      <div class="dlg-actions">
+        ${id&&!ro?`<button type="button" class="btn danger" data-act="delete">Remove ${G.one}</button>`:""}
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" data-act="close">${ro?"Close":"Cancel"}</button>
+        ${ro?"":`<button type="submit" class="btn">${id?"Save changes":"Add "+G.one}</button>`}
+      </div>`;
+    onSubmit=async fd=>{
+      const data={name:fd.get("name").trim(),part:fd.get("part").trim(),group:fd.get("group"),
+        phone:fd.get("phone").trim(),email:fd.get("email").trim(),notes:fd.get("notes").trim(),updatedAt:Date.now()};
+      await saveDoc("people",id,data); toast(id?"Saved":"Added to "+GROUPS[data.group].label);
+    };
+    form._delete = id ? async()=>{
+      if(!(await askConfirm(`Remove ${p.name||"this person"}? They'll also be taken off any events.`))) throw {code:"cancel"};
+      for(const e of S.events.filter(e=>(e.people||[]).includes(id))){
+        const {id:eid,...rest}=e; await saveDoc("events",eid,{...rest,people:(rest.people||[]).filter(x=>x!==id)});
+      }
+      await removeDoc("people",id); toast("Removed");
+    } : null;
+    dlg.showModal();
+  }
+
+  function openBrand(){
+    if(!S.canWrite) return;
+    form.innerHTML=`<h2>Rename</h2><fieldset>
+      <label>Name<input type="text" name="name" required maxlength="40" value="${esc(S.settings.name||"Show Command Center")}"></label>
+      <label>Subtitle<input type="text" name="subtitle" maxlength="60" value="${esc(S.settings.subtitle||"Schedule and cast")}"></label></fieldset>
+      <div class="dlg-actions"><span class="spacer"></span><button type="button" class="btn ghost" data-act="close">Cancel</button><button type="submit" class="btn">Save</button></div>`;
+    onSubmit=async fd=>{ await saveSettings({name:fd.get("name").trim(),subtitle:fd.get("subtitle").trim()}); toast("Saved"); };
+    form._delete=null; dlg.showModal();
+  }
+
+  /* ---------- musician schedule ---------- */
+  const isoOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  function monthLabel(k){ const [y,m]=k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("en-US",{month:"long",year:"numeric"}); }
+  function fmtHead(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"long"})+" "+d+" "+y; }
+  function sundays(key){ const [y,m]=key.split("-").map(Number); const out=[]; const d=new Date(y,m-1,1); while(d.getMonth()===m-1){ if(d.getDay()===0) out.push(isoOf(d)); d.setDate(d.getDate()+1);} return out; }
+  const monthKeys=()=>monthRange(S.sched.map(m=>m.id));
+  function pickMonth(){ const keys=monthKeys(); if(S.month&&keys.includes(S.month)) return S.month; const cur=todayStr().slice(0,7); return keys.find(k=>k>=cur)||keys[keys.length-1]||null; }
+  const curMonth=()=>S.sched.find(x=>x.id===S.month)||tplGrid(S.sched,S.month,msKind);
+
+  function musTabs(){
+    return `<div class="seg mus-tabs" role="group" aria-label="Musicians view">
+      <button type="button" data-act="mus-tab" data-tab="schedule" aria-pressed="${S.musTab==="schedule"}">Schedule</button>
+      <button type="button" data-act="mus-tab" data-tab="roster" aria-pressed="${S.musTab==="roster"}">Roster</button></div>`;
+  }
+  function cb(act,data,content,blank){
+    if(!S.canWrite) return `<span class="cellv">${content}</span>`;
+    const attrs=Object.entries(data).map(([k,v])=>`data-${k}="${Number(v)}"`).join(" ");
+    return `<button type="button" class="cellbtn" data-act="ms-${act}" ${attrs}>${content||`<span class="ph">${blank||"Add"}</span>`}</button>`;
+  }
+  function renderMusicSchedule(){
+    const key=pickMonth(); S.month=key;
+    const keys=monthKeys(), m=curMonth(), w=S.canWrite;
+    const nav=monthNav("ms",keys,key,"monthSel",!m.virtual);
+    const tables=(m.tables||[]).map((t,ti)=>{
+      const dates=t.dates||[], span=dates.length+1+(w?1:0);
+      return `<div class="ms-wrap"><table class="ms${msKind==="mus"?" sg":""}">
+        <thead><tr><th class="ms-sub" colspan="${span}">${cb("title",{t:ti},esc(t.title),"Name this table")}</th></tr>
+        <tr><th class="${msKind==="mus"?"sg-corner":""}">${w?`<button type="button" class="cellbtn add" data-act="ms-addrow" data-t="${ti}">+ Row</button>`:""}</th>
+          ${dates.map((d,ci)=>`<th>${cb("head",{t:ti,c:ci},esc(fmtHead(d)))}</th>`).join("")}
+          ${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="ms-adddate" data-t="${ti}" aria-label="Add date" title="Add date">+</button></th>`:""}</tr></thead>
+        <tbody>${(t.rows||[]).map((r,ri)=>`<tr><th scope="row" class="ms-label">${cb("label",{t:ti,r:ri},esc(r.label),"Label")}</th>
+          ${dates.map((_,ci)=>{ const c=(r.cells||[])[ci]||{}; return `<td class="${c.hl?"hl":""}">${cb("cell",{t:ti,r:ri,c:ci},esc(c.name),"")}</td>`; }).join("")}
+          ${w?'<td class="ms-add"></td>':""}</tr>`).join("")}</tbody></table></div>`;
+    }).join("");
+    return nav+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" "+(msKind==="dance"?"Dancers ":"")+"Schedule","ms-month",!m.virtual)}${tables}
+      ${msKind==="mus"?musEventsTable(m):""}
+      ${msKind==="mus"?'<p class="ms-legend">Note: Names in <span class="ln-green">green</span> are the Music Director.</p>':""}
+      ${w?'<button class="btn ghost" type="button" data-act="ms-addtable">Add table</button>':""}</div>`;
+  }
+
+  const evRowLabels=m=>{ if(m&&m.evRows&&m.evRows.length) return m.evRows; const t=m&&(m.tables||[])[0]; const l=t?(t.rows||[]).map(r=>r.label):[]; return l.length?l:MUS_LABELS; };
+  function musEventsTable(m){
+    const w=S.canWrite, evs=(m.events||[]).map((e,ei)=>({e,ei})).sort((a,b)=>String(a.e.date).localeCompare(String(b.e.date)));
+    if(!evs.length&&!w) return "";
+    const labels=evRowLabels(m), span=evs.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
+    const head=`<tr><th class="ms-sub" colspan="${span}">Other Events</th></tr>
+      <tr><th class="sg-corner"></th>${evs.map(x=>`<th>${cb("evhead",{e:x.ei},esc(x.e.date?fmtHead(x.e.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="ms-evadd" aria-label="Add event" title="Add event">+</button></th>`:""}</tr>`;
+    if(!evs.length) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">Add an event with the + button.</td></tr></tbody></table></div>`;
+    let body=`<tr><th scope="row" class="ms-label">Event</th>${evs.map(x=>`<td class="sg-ev">${cb("evhead",{e:x.ei},esc(x.e.title),"Name")}</td>`).join("")}${add}</tr>`;
+    labels.forEach((l,ri)=>{ body+=`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${esc(l)}</th>${evs.map(x=>{ const c=(x.e.cells||[])[ri]||{}; return `<td class="${c.hl?"hl":""}">${cb("evcell",{e:x.ei,r:ri},esc(c.name),"")}</td>`; }).join("")}${add}</tr>`; });
+    return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function musNames(){ return [...new Set(S.people.filter(p=>p.group==="musicians").map(p=>p.name).filter(Boolean))].sort(); }
+  function monthTitle(text,act,can){
+    return can&&S.canWrite?`<button type="button" class="ms-title ms-titlebtn" data-act="${act}" title="Month settings">${text}</button>`:`<div class="ms-title">${text}</div>`;
+  }
+  function openMonthSettings(p){
+    const sg=p==="sg", key=sg?S.singMonth:S.month; if(!key) return;
+    const label=monthLabel(key), kind=sg?"singers":(msKind==="dance"?"dancers":"musicians");
+    smallDialog(label, kind.charAt(0).toUpperCase()+kind.slice(1)+" schedule",
+      `<p style="margin:0;color:var(--muted);font-size:14.5px">Deleting removes every table, date and name saved for this month.</p>`,
+      "Close", async()=>{}, "Delete month",
+      async()=>{ if(!await askConfirm(`Delete the ${kind} ${label} schedule?`)) throw {code:"cancel"};
+        if(sg){ S.singMonth=null; await removeSing(key); } else { S.month=null; await removeMonth(key); }
+        toast("Month deleted"); });
+  }
+  function openMusEvent(ei){
+    const m=curMonth(), key=S.month, b=monthBounds(key), ev=ei==null?{title:"",date:"",cells:[]}:(m.events||[])[ei]; if(!ev) return;
+    const labels=evRowLabels(m);
+    const rowsHtml=ei==null?labels.map((l,ri)=>`<label>${esc(l)}<input type="text" name="r${ri}" list="musList" maxlength="60" autocomplete="off"></label>`).join("")+`<datalist id="musList">${musNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`:"";
+    smallDialog(ei==null?"Add event":"Edit event","",
+      `<label>Event<input type="text" name="title" required maxlength="60" autocomplete="off" placeholder="Christmas Eve Service" value="${esc(ev.title)}"></label>
+       <label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}" value="${esc(ev.date)}"></label>${rowsHtml}`,
+      ei==null?"Add event":"Save",
+      async fd=>{ const title=fd.get("title").trim(), date=fd.get("date");
+        await mutateMonth(key,d=>{ d.events=d.events||[]; if(!d.evRows||!d.evRows.length) d.evRows=labels.slice();
+          if(ei==null) d.events.push({title,date,cells:labels.map((_,ri)=>({name:(fd.get("r"+ri)||"").trim(),hl:false}))});
+          else { d.events[ei].title=title; d.events[ei].date=date; }
+          d.events.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); },
+      ei==null?null:"Remove event",
+      async()=>{ if(!await askConfirm(`Remove ${ev.title||"this event"}?`)) throw {code:"cancel"}; await mutateMonth(key,d=>{ d.events.splice(ei,1); }); });
+  }
+  function openEvCell(ei,ri){
+    const m=curMonth(), key=S.month, ev=(m.events||[])[ei]; if(!ev) return;
+    const labels=evRowLabels(m), c=(ev.cells||[])[ri]||{};
+    const setCell=v=>async()=>{ await mutateMonth(key,d=>{ const e=d.events[ei]; e.cells=e.cells||[]; while(e.cells.length<=ri) e.cells.push({name:"",hl:false}); e.cells[ri]=v; }); };
+    smallDialog(`${labels[ri]||"Row"} on ${ev.date?fmtHead(ev.date):""}`, ev.title,
+      `<label>Name<input type="text" name="name" list="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
+       <datalist id="musList">${musNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+       <label class="check"><input type="checkbox" name="hl" ${c.hl?"checked":""}>Music Director (shows in green)</label>`,
+      "Save",
+      async fd=>{ await setCell({name:fd.get("name").trim(),hl:!!fd.get("hl")})(); },
+      c.name?"Clear":null, setCell({name:"",hl:false}));
+  }
+
+  function smallDialog(title,sub,fields,submitLabel,onSave,delLabel,onDel){
+    form.innerHTML=`<h2>${esc(title)}</h2>${sub?`<p class="sub">${esc(sub)}</p>`:""}<fieldset>${fields}</fieldset>
+      <div class="dlg-actions">${delLabel?`<button type="button" class="btn danger" data-act="delete">${esc(delLabel)}</button>`:""}
+      <span class="spacer"></span><button type="button" class="btn ghost" data-act="close">Cancel</button>
+      <button type="submit" class="btn">${esc(submitLabel)}</button></div>`;
+    onSubmit=onSave; form._delete=onDel||null; dlg.showModal();
+    const f=form.querySelector("input"); if(f){ f.focus(); if(f.select) try{f.select();}catch(_){} }
+  }
+  function fillCells(t){ (t.rows||[]).forEach(r=>{ r.cells=r.cells||[]; while(r.cells.length<t.dates.length) r.cells.push({name:"",hl:false}); }); }
+
+  function openCell(ti,ri,ci){
+    const m=curMonth(), t=m.tables[ti], r=t.rows[ri], c=(r.cells||[])[ci]||{}, key=S.month;
+    const names=[...new Set(S.people.filter(p=>p.group===(msKind==="dance"?"dancers":"musicians")).map(p=>p.name).filter(Boolean))].sort();
+    smallDialog(`${r.label||"Row"} on ${fmtHead(t.dates[ci])}`, t.title,
+      `<label>Name<input type="text" name="name" list="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
+       <datalist id="musList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+       <label class="check"><input type="checkbox" name="hl" ${c.hl?"checked":""}>${msKind==="mus"?"Music Director (shows in green)":"Highlight in green"}</label>`,
+      "Save",
+      async fd=>{ await mutateMonth(key,d=>{ const tt=d.tables[ti]; fillCells(tt); tt.rows[ri].cells[ci]={name:fd.get("name").trim(),hl:!!fd.get("hl")}; }); },
+      c.name?"Clear":null,
+      async()=>{ await mutateMonth(key,d=>{ const tt=d.tables[ti]; fillCells(tt); tt.rows[ri].cells[ci]={name:"",hl:false}; }); });
+  }
+  function openHead(ti,ci){
+    const t=curMonth().tables[ti], key=S.month;
+    smallDialog("Change date", t.title, `<label>Date<input type="date" name="date" required value="${esc(t.dates[ci])}"></label>`, "Save",
+      async fd=>{ await mutateMonth(key,d=>{ d.tables[ti].dates[ci]=fd.get("date"); }); },
+      "Remove this date",
+      async()=>{ if(!await askConfirm("Remove this date and everyone assigned to it?")) throw {code:"cancel"};
+        await mutateMonth(key,d=>{ const tt=d.tables[ti]; fillCells(tt); tt.dates.splice(ci,1); tt.rows.forEach(r=>r.cells.splice(ci,1)); }); });
+  }
+  function openAddDate(ti){
+    const t=curMonth().tables[ti], key=S.month;
+    smallDialog("Add date", t.title, `<label>Date<input type="date" name="date" required value=""></label>`, "Add date",
+      async fd=>{ const v=fd.get("date"); await mutateMonth(key,d=>{ const tt=d.tables[ti]; fillCells(tt);
+        let i=tt.dates.findIndex(x=>x>v); if(i<0) i=tt.dates.length; tt.dates.splice(i,0,v); tt.rows.forEach(r=>r.cells.splice(i,0,{name:"",hl:false})); }); });
+  }
+  function openTitle(ti){
+    const t=curMonth().tables[ti], key=S.month;
+    smallDialog("Rename table", "", `<label>Table name<input type="text" name="title" required maxlength="60" value="${esc(t.title)}"></label>`, "Save",
+      async fd=>{ await mutateMonth(key,d=>{ d.tables[ti].title=fd.get("title").trim(); }); },
+      "Remove table",
+      async()=>{ if(!await askConfirm(`Remove the ${t.title||"untitled"} table for this month?`)) throw {code:"cancel"}; await mutateMonth(key,d=>{ d.tables.splice(ti,1); }); });
+  }
+  function openLabel(ti,ri){
+    const t=curMonth().tables[ti], key=S.month;
+    smallDialog("Row label", t.title, `<label>Label<input type="text" name="label" required maxlength="20" value="${esc(t.rows[ri].label)}"></label>`, "Save",
+      async fd=>{ await mutateMonth(key,d=>{ d.tables[ti].rows[ri].label=fd.get("label").trim(); }); },
+      "Remove row",
+      async()=>{ if(!await askConfirm("Remove this row?")) throw {code:"cancel"}; await mutateMonth(key,d=>{ d.tables[ti].rows.splice(ri,1); }); });
+  }
+  function openAddRow(ti){
+    const t=curMonth().tables[ti], key=S.month;
+    smallDialog("Add row", t.title, `<label>Label<input type="text" name="label" required maxlength="20" placeholder="G"></label>`, "Add row",
+      async fd=>{ await mutateMonth(key,d=>{ const tt=d.tables[ti]; tt.rows=tt.rows||[]; tt.rows.push({label:fd.get("label").trim(),cells:tt.dates.map(()=>({name:"",hl:false}))}); }); });
+  }
+  function openAddTable(){
+    const m=curMonth(), key=S.month, base=(m.tables||[])[0];
+    smallDialog("Add table", "Uses the same rows and dates as the first table.", `<label>Table name<input type="text" name="title" required maxlength="60" placeholder="Midweek Practice"></label>`, "Add table",
+      async fd=>{ await mutateMonth(key,d=>{ const dates=base?[...base.dates]:sundays(key); const labels=base?base.rows.map(r=>r.label):["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"];
+        d.tables=d.tables||[]; d.tables.push({title:fd.get("title").trim(),dates,rows:labels.map(l=>({label:l,cells:dates.map(()=>({name:"",hl:false}))}))}); }); });
+  }
+  function openNewMonth(){
+    const keys=monthKeys(); let def=todayStr().slice(0,7);
+    if(keys.length){ const [y,mo]=keys[keys.length-1].split("-").map(Number); const n=new Date(y,mo,1); def=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"); }
+    smallDialog("New month", "Starts with every Sunday of the month and the same tables and rows as the latest month.",
+      `<label>Month<input type="month" name="month" required value="${def}"></label>`, "Create month",
+      async fd=>{ const k=fd.get("month"); if(!/^\d{4}-\d{2}$/.test(k)) throw {code:"bad"};
+        if(keys.includes(k)){ S.month=k; render(); return; }
+        const prev=keys.length?S.sched.find(x=>x.id===keys[keys.length-1]):null; const dates=sundays(k);
+        const shape=prev&&prev.tables&&prev.tables.length?prev.tables.map(t=>({title:t.title,labels:(t.rows||[]).map(r=>r.label)}))
+          :(msKind==="dance"?[{title:"Sunday Service",labels:["Leader","Dancer","Dancer"]}]
+          :[{title:"Sunday Service",labels:["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"]},{title:"SOW Training",labels:["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"]}]);
+        await saveMonth(k,{month:k,updatedAt:Date.now(),tables:shape.map(s=>({title:s.title,dates:[...dates],rows:s.labels.map(l=>({label:l,cells:dates.map(()=>({name:"",hl:false}))}))}))});
+        S.month=k; render(); });
+  }
+
+  /* ---------- singers schedule + lineup ---------- */
+  function tabsHtml(act,cur,opts,label){ return `<div class="seg mus-tabs" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button type="button" data-act="${act}" data-tab="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`; }
+  const singKeys=()=>monthRange(S.sing.map(m=>m.id));
+  function pickFrom(keys,sel){ if(sel&&keys.includes(sel)) return sel; const cur=todayStr().slice(0,7); return keys.find(k=>k>=cur)||keys[keys.length-1]||null; }
+  const curSing=()=>S.sing.find(x=>x.id===S.singMonth)||tplSing(S.singMonth);
+  const allTeams=()=>{ const out=[]; ((S.teams&&S.teams.sets)||[]).forEach(s=>(s.teams||[]).forEach(t=>out.push({set:s,team:t}))); return out; };
+  const teamById=id=>allTeams().find(x=>x.team.id===id)||null;
+  function itemPeople(it){ if(it.team){ const f=teamById(it.team); return f?(f.team.members||[]).filter(Boolean):[]; } return String(it.names||"").split(",").map(x=>x.trim()).filter(Boolean); }
+  function itemLabel(it){ if(it.team){ const f=teamById(it.team); return f?f.team.name:"Team"; } return it.names||""; }
+  const dayNum=iso=>Number(String(iso||"").split("-")[2])||"";
+  function monthName(k){ const [y,m]=k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("en-US",{month:"long"}); }
+  function lnDate(iso){ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
+  const newId=()=>"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+  async function saveSing(key,data){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection("singerSchedule").doc(key).set(data); else { const i=S.sing.findIndex(x=>x.id===key); const v={id:key,...data}; if(i>=0) S.sing[i]=v; else S.sing.push(v); render(); } }
+  async function removeSing(key){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection("singerSchedule").doc(key).delete(); else { S.sing=S.sing.filter(x=>x.id!==key); render(); } }
+  async function mutateSing(key,fn){ const m=S.sing.find(x=>x.id===key)||tplSing(key); if(!m) return; const {id,virtual,...data}=clone(m); fn(data); data.updatedAt=Date.now(); await saveSing(key,data); }
+  async function saveTeams(data){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.doc("meta/teams-"+S.view).set(data); else { S.rteams[S.view]=data; render(); } }
+  async function mutateTeams(fn){ const d=clone(S.teams||{sets:[]}); fn(d); d.updatedAt=Date.now(); await saveTeams(d); }
+
+  function monthNav(p,keys,key,selId,canDel){
+    const idx=keys.indexOf(key);
+    return `<div class="ms-nav"><button class="btn ghost" type="button" data-act="${p}-prev" ${idx<=0?"disabled":""} aria-label="Previous month">‹</button>
+      <select id="${selId}" aria-label="Month">${keys.map(k=>`<option value="${esc(k)}" ${k===key?"selected":""}>${esc(monthLabel(k))}</option>`).join("")}</select>
+      <button class="btn ghost" type="button" data-act="${p}-next" ${idx>=keys.length-1?"disabled":""} aria-label="Next month">›</button>
+      </div>`;
+  }
+  function btnOrText(act,data,content,blank,cls){
+    if(!S.canWrite) return `<span class="${cls||""}">${content}</span>`;
+    const attrs=Object.entries(data).map(([k,v])=>`data-${k}="${Number(v)}"`).join(" ");
+    return `<button type="button" class="txtbtn ${cls||""}" data-act="${act}" ${attrs}>${content||`<span class="ph">${blank}</span>`}</button>`;
+  }
+  function renderTeams(){
+    const sets=(S.teams&&S.teams.sets)||[]; const w=S.canWrite;
+    if(!sets.length) return w?'<button class="btn ghost" type="button" data-act="tm-addset">Add team group</button>':'<p class="sg-hint">No teams yet.</p>';
+    return sets.map((s,si)=>{ const teams=s.teams||[], roles=s.roles&&s.roles.length?s.roles:null;
+      const n=roles?roles.length:Math.max(1,...teams.map(t=>(t.members||[]).length));
+      const span=(teams.length+(roles?1:0)+(w?1:0))||1;
+      return `<div class="tm-set"><table class="tm"><thead>
+        <tr><th class="tm-title" colspan="${span}">${btnOrText("tm-set",{s:si},esc(s.title),"Name this group")}</th></tr>
+        <tr>${roles?'<th class="tm-corner"></th>':""}${teams.map((t,ti)=>`<th>${btnOrText("tm-team",{s:si,t:ti},esc(t.name),"Team")}</th>`).join("")}${w?`<th class="tm-add"><button type="button" class="txtbtn" data-act="tm-addteam" data-s="${si}" aria-label="Add team" title="Add team">+</button></th>`:""}</tr></thead>
+        <tbody>${Array.from({length:n},(_,i)=>`<tr>${roles?`<th scope="row" class="tm-role">${esc(roles[i])}</th>`:""}${teams.map((t,ti)=>`<td>${btnOrText("tm-team",{s:si,t:ti},esc((t.members||[])[i]||""),"")}</td>`).join("")}${w?'<td class="tm-add"></td>':""}</tr>`).join("")}</tbody></table></div>`;
+    }).join("")+(w?'<button class="btn ghost" type="button" data-act="tm-addset">Add team group</button>':"");
+  }
+  function rosterTeams(){
+    const has=((S.teams&&S.teams.sets)||[]).length;
+    if(!has&&!S.canWrite) return "";
+    return `<div class="sg-teamwrap"><h2 class="sg-side">Teams</h2>${S.canWrite&&has?'<p class="sg-hint">Click a team to change its name or members.</p>':""}<div class="sg-teamgrid">${renderTeams()}</div></div>`;
+  }
+  function sgc(act,data,content,blank){
+    if(!S.canWrite) return `<span class="cellv">${content}</span>`;
+    const attrs=Object.entries(data).map(([k,v])=>`data-${k}="${Number(v)}"`).join(" ");
+    return `<button type="button" class="cellbtn" data-act="${act}" ${attrs}>${content||`<span class="ph">${blank}</span>`}</button>`;
+  }
+  function singerTable(sec,si){
+    const w=S.canWrite, items=sec.items||[], cols=items.length, span=cols+1+(w?1:0);
+    const head=`<tr><th class="ms-sub" colspan="${span}">${sgc("sg-sec",{s:si},esc(sec.title),"Name this table")}</th></tr>
+      <tr><th class="sg-corner"></th>${items.map((it,ii)=>`<th>${sgc("sg-item",{s:si,i:ii},esc(it.date?fmtHead(it.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="sg-additem" data-s="${si}" aria-label="Add date" title="Add date">+</button></th>`:""}</tr>`;
+    if(!cols) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">${w?"Add a date with the + button.":"No dates yet."}</td></tr></tbody></table></div>`;
+    const ppl=items.map(itemPeople), n=Math.max(1,...ppl.map(p=>p.length))+(w?1:0), add=w?'<td class="ms-add"></td>':"";
+    let body="";
+    for(let r=0;r<n;r++) body+=`<tr>${r===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Singers</th>`:""}${items.map((it,ii)=>`<td>${sgc("sg-cell",{s:si,i:ii,r},esc(ppl[ii][r]||""),r===ppl[ii].length?"Add":"")}</td>`).join("")}${add}</tr>`;
+    return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function eventsTable(m){
+    const w=S.canWrite, cols=[];
+    (m.sections||[]).forEach((s,si)=>{ if(s.kind==="event") (s.items||[]).forEach((it,ii)=>cols.push({s,si,it,ii})); });
+    cols.sort((a,b)=>String(a.it.date).localeCompare(String(b.it.date)));
+    if(!cols.length&&!w) return "";
+    const span=cols.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
+    const head=`<tr><th class="ms-sub" colspan="${span}">Other Events</th></tr>
+      <tr><th class="sg-corner"></th>${cols.map(c=>`<th>${sgc("sg-item",{s:c.si,i:c.ii},esc(c.it.date?fmtHead(c.it.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="sg-addevent" aria-label="Add event" title="Add event">+</button></th>`:""}</tr>`;
+    if(!cols.length) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">Add an event with the + button.</td></tr></tbody></table></div>`;
+    const ppl=cols.map(c=>itemPeople(c.it)), n=Math.max(1,...ppl.map(p=>p.length))+(w?1:0);
+    let body=`<tr><th scope="row" class="ms-label wl-label">Event</th>${cols.map(c=>`<td class="sg-ev">${sgc("sg-sec",{s:c.si},esc(c.s.title),"Name")}</td>`).join("")}${add}</tr>`;
+    for(let r=0;r<n;r++) body+=`<tr${r===0?' class="wl-first"':""}>${r===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Singers</th>`:""}${cols.map((c,k)=>`<td>${sgc("sg-cell",{s:c.si,i:c.ii,r},esc(ppl[k][r]||""),r===ppl[k].length?"Add":"")}</td>`).join("")}${add}</tr>`;
+    return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function openAddEvent(){
+    const key=S.singMonth, m=curSing(), b=monthBounds(key);
+    const names=[...new Set((m.sections||[]).filter(s=>s.kind==="event").map(s=>s.title).filter(Boolean))];
+    smallDialog("Add event","",
+      `<label>Event<input type="text" name="title" required maxlength="60" list="evList" autocomplete="off" placeholder="Christmas Eve Service"></label>
+       <datalist id="evList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+       <label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}"></label>
+       <label>Singers, one per line<textarea name="names" rows="5" placeholder="Au&#10;JL&#10;Diana"></textarea></label>`,
+      "Add event",
+      async fd=>{ const title=fd.get("title").trim(); const v={date:fd.get("date"),team:"",names:splitLines(fd.get("names")).join(", ")};
+        await mutateSing(key,d=>{ d.sections=d.sections||[]; let s=d.sections.find(x=>x.kind==="event"&&norm(x.title)===norm(title));
+          if(!s){ s={title,kind:"event",items:[]}; d.sections.push(s); } s.items=s.items||[]; s.items.push(v); s.items.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); });
+  }
+  function openSingCell(si,ii,r){
+    const key=S.singMonth, sec=curSing().sections[si], it=sec.items[ii], cur=itemPeople(it)[r]||"";
+    const names=[...new Set(S.people.filter(p=>p.group==="singers").map(p=>p.name).filter(Boolean))].sort();
+    smallDialog(cur?"Edit name":"Add name", `${sec.title}, ${it.date?fmtHead(it.date):""}`,
+      `<label>Name<input type="text" name="name" list="singList" maxlength="60" autocomplete="off" value="${esc(cur)}"></label>
+       <datalist id="singList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`,
+      "Save",
+      async fd=>{ const v=fd.get("name").trim().replace(/,/g," "); await mutateSing(key,d=>{ const x=d.sections[si].items[ii]; const list=itemPeople(x); while(list.length<=r) list.push(""); list[r]=v; x.team=""; x.names=list.filter(Boolean).join(", "); }); },
+      cur?"Remove":null,
+      async()=>{ await mutateSing(key,d=>{ const x=d.sections[si].items[ii]; const list=itemPeople(x); list.splice(r,1); x.team=""; x.names=list.join(", "); }); });
+  }
+  function renderSingerSchedule(){
+    const keys=singKeys(), key=pickFrom(keys,S.singMonth), w=S.canWrite; S.singMonth=key;
+    if(!key) return `<div class="empty"><h3>No singer schedule yet</h3><p>Create a month to lay out who sings at each service and event.</p>${w?'<button class="btn" type="button" data-act="sg-newmonth">New month</button>':""}</div>`;
+    const m=curSing();
+    return monthNav("sg",keys,key,"singSel",!m.virtual)+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" Singers Schedule","sg-month",!m.virtual)}
+      ${(m.sections||[]).map((s,si)=>s.kind==="event"?"":singerTable(s,si)).join("")}
+      ${eventsTable(m)}
+      ${w?'<button class="btn ghost" type="button" data-act="sg-addsec">Add table</button>':""}
+      ${m.note?`<p class="sg-note">${btnOrText("sg-note",{},"Note: "+esc(m.note),"")}</p>`:(w?'<p class="sg-note"><button type="button" class="txtbtn add" data-act="sg-note">+ Add note</button></p>':"")}
+    </div>`;
+  }
+
+  const lineKeys=()=>monthRange([...S.musList.map(x=>x.id),...S.sing.map(x=>x.id),...S.dance.map(x=>x.id)]);
+  const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+  function matchIdx(list,title,used){
+    const tn=norm(title);
+    let j=list.findIndex((s,i)=>!used.has(i)&&norm(s.title)===tn);
+    if(j<0) j=list.findIndex((s,i)=>{ const sn=norm(s.title); return !used.has(i)&&sn&&tn&&(tn.includes(sn)||sn.includes(tn)); });
+    if(j>=0) used.add(j); return j;
+  }
+  function lineupTable(t,sec,dt){
+    const items=(sec&&sec.items)||[];
+    const dates=[...new Set([...(t.dates||[]),...items.map(i=>i.date).filter(Boolean),...((dt&&dt.dates)||[])])].sort();
+    const cols=dates.length+1;
+    const head=`<tr><th class="ms-sub ln-title" colspan="${cols}">${esc(t.title||"")}</th></tr><tr><th class="ln-corner"></th>${dates.map(d=>`<th>${dayNum(d)}</th>`).join("")}</tr>`;
+    const gridRows=(tb,lab)=>(tb.rows||[]).map(r=>`<tr><th scope="row" class="ms-label">${esc(lab(r.label))}</th>${dates.map(d=>{ const ci=(tb.dates||[]).indexOf(d); const c=ci>=0?((r.cells||[])[ci]||{}):{}; return `<td class="${c.hl?"hl":""}">${esc(c.name||"")}</td>`; }).join("")}</tr>`).join("");
+    const gap=()=>`<tr class="ln-gap" aria-hidden="true"><td colspan="${cols}"></td></tr>`;
+    let body=gridRows(t,instName);
+    if(sec){
+      const ppl=dates.map(d=>items.filter(i=>i.date===d).flatMap(itemPeople)), n=Math.max(1,...ppl.map(p=>p.length));
+      if(body) body+=gap();
+      for(let i=0;i<n;i++) body+=`<tr>${i===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Worship leaders</th>`:""}${ppl.map(p=>`<td>${esc(p[i]||"")}</td>`).join("")}</tr>`;
+    }
+    if(dt&&(dt.rows||[]).length){
+      if(body) body+=gap();
+      body+=`<tr class="ln-group"><th colspan="${cols}">Dancers</th></tr>`+gridRows(dt,l=>l||"");
+    }
+    return `<div class="ms-wrap"><table class="ms ln"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  const INSTRUMENTS={D:"Drummer",A:"Acoustic Guitarist",B:"Bassist",E:"Electric Guitarist",K:"Keyboardist"};
+  const instName=l=>INSTRUMENTS[String(l||"").trim().toUpperCase()]||l||"";
+  function lnEvents(cols,labels){
+    const head=`<tr><th class="ms-sub ln-title" colspan="${cols.length+1}">Other Events</th></tr><tr><th class="ln-corner"></th>${cols.map(c=>`<th>${dayNum(c.date)}</th>`).join("")}</tr>`;
+    let body=`<tr><th scope="row" class="ms-label">Event</th>${cols.map(c=>`<td class="sg-ev">${esc(c.title)}</td>`).join("")}</tr>`;
+    if(cols.some(c=>c.mus)) body+=labels.map((l,ri)=>`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${esc(instName(l))}</th>${cols.map(c=>{ const x=(c.mus&&c.mus[ri])||{}; return `<td class="${x.hl?"hl":""}">${esc(x.name||"")}</td>`; }).join("")}</tr>`).join("");
+    if(cols.some(c=>c.ppl.length)){
+      const n=Math.max(1,...cols.map(c=>c.ppl.length));
+      if(cols.some(c=>c.mus)) body+=`<tr class="ln-gap" aria-hidden="true"><td colspan="${cols.length+1}"></td></tr>`;
+      for(let i=0;i<n;i++) body+=`<tr class="${i===0?"wl-first":""}">${i===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Singers</th>`:""}${cols.map(c=>`<td>${esc(c.ppl[i]||"")}</td>`).join("")}</tr>`;
+    }
+    return `<div class="ms-wrap"><table class="ms ln"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  }
+  function renderLineup(){
+    const keys=lineKeys(), key=pickFrom(keys,S.mainMonth); S.mainMonth=key;
+    if(!key) return `<div class="empty"><h3>No lineup yet</h3><p>Fill in the <a href="#musicians">Musicians</a>, <a href="#singers">Singers</a> and <a href="#dancers">Dancers</a> schedules and they’ll appear here together.</p></div>`;
+    const mus=S.musList.find(x=>x.id===key)||tplGrid(S.musList,key,"mus"), sing=S.sing.find(x=>x.id===key)||tplSing(key), dance=S.dance.find(x=>x.id===key)||tplGrid(S.dance,key,"dance");
+    const secs=(sing&&sing.sections)||[], grids=secs.filter(s=>s.kind!=="event"), events=secs.filter(s=>s.kind==="event");
+    const dts=(dance&&dance.tables)||[], usedS=new Set(), usedD=new Set();
+    const blocks=((mus&&mus.tables)||[]).map(t=>{ const j=matchIdx(grids,t.title,usedS), k=matchIdx(dts,t.title,usedD);
+      return {title:t.title,html:lineupTable(t,j>=0?grids[j]:null,k>=0?dts[k]:null)}; });
+    grids.forEach((s,i)=>{ if(!usedS.has(i)){ usedS.add(i); const k=matchIdx(dts,s.title,usedD); blocks.push({title:s.title,html:lineupTable({title:s.title},s,k>=0?dts[k]:null)}); } });
+    dts.forEach((d,i)=>{ if(!usedD.has(i)) blocks.push({title:d.title,html:lineupTable({title:d.title},null,d)}); });
+    const isSun=b=>/sunday/i.test(b.title||"")?0:1;
+    blocks.sort((a,b)=>isSun(a)-isSun(b));
+    const cmap=new Map(), colFor=(title,date)=>{ const k=date+"|"+norm(title); if(!cmap.has(k)) cmap.set(k,{title,date,ppl:[],mus:null}); return cmap.get(k); };
+    events.forEach(s=>(s.items||[]).forEach(it=>{ if(it.date){ const c=colFor(s.title,it.date); c.ppl=c.ppl.concat(itemPeople(it)); } }));
+    ((mus&&mus.events)||[]).forEach(ev=>{ if(ev.date){ const c=colFor(ev.title,ev.date); c.mus=ev.cells||[]; } });
+    const evCols=[...cmap.values()].sort((a,b)=>a.date.localeCompare(b.date)||norm(a.title).localeCompare(norm(b.title)));
+    const other=evCols.length?lnEvents(evCols,evRowLabels(mus)):"";
+    const note=sing&&sing.note?`<p class="ln-note"><b>Singers note:</b> ${esc(sing.note)}</p>`:"";
+    return monthNav("ln",keys,key,"lineSel",false)+`<div class="ms-sheet ln-sheet"><div class="ms-title">${esc(monthLabel(key))} Lineup</div>
+      <div class="ln-grid">${blocks.map(b=>b.html).join("")}</div>
+      ${other?`<div class="ln-events">${other}</div>`:""}
+      ${(!blocks.length)?'<div class="empty"><p>Nothing scheduled for this month yet.</p></div>':""}
+      <div class="ln-foot">${note}<p>Names in <span class="ln-green">green</span> are the Music Director. To change names, edit <a href="#musicians">Musicians</a>, <a href="#singers">Singers</a> or <a href="#dancers">Dancers</a>.</p></div></div>`;
+  }
+
+  function monthBounds(key){ const [y,m]=key.split("-").map(Number); const last=new Date(y,m,0).getDate(); return {min:key+"-01",max:key+"-"+String(last).padStart(2,"0")}; }
+  function openSingItem(si,ii){
+    const key=S.singMonth, sec=curSing().sections[si], it=ii==null?{date:"",team:"",names:""}:sec.items[ii], b=monthBounds(key);
+    smallDialog(ii==null?"Add date":"Edit date", sec.title,
+      `<label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}" value="${esc(it.date)}"></label>
+       <label>Singers, one per line<textarea name="names" rows="5">${esc(itemPeople(it).join("\n"))}</textarea></label>`,
+      ii==null?"Add date":"Save",
+      async fd=>{ const v={date:fd.get("date"),team:"",names:splitLines(fd.get("names")).join(", ")};
+        await mutateSing(key,d=>{ const s=d.sections[si]; s.items=s.items||[]; if(ii==null) s.items.push(v); else s.items[ii]=v; s.items.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); },
+      ii==null?null:"Remove date",
+      async()=>{ if(!await askConfirm("Remove this date and its singers?")) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections[si].items.splice(ii,1); }); });
+  }
+  function openSingSec(si){
+    const key=S.singMonth, sec=curSing().sections[si];
+    smallDialog("Rename section","",`<label>Section name<input type="text" name="title" required maxlength="60" value="${esc(sec.title)}"></label>`,"Save",
+      async fd=>{ await mutateSing(key,d=>{ d.sections[si].title=fd.get("title").trim(); }); },
+      "Remove section",
+      async()=>{ if(!await askConfirm(`Remove ${sec.title||"this section"} and its dates?`)) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections.splice(si,1); }); });
+  }
+  function openSingAddSec(){
+    const key=S.singMonth;
+    smallDialog("Add table","Starts with every Sunday of the month.",`<label>Table name<input type="text" name="title" required maxlength="60" placeholder="Midweek Practice"></label>`,"Add table",
+      async fd=>{ await mutateSing(key,d=>{ d.sections=d.sections||[]; d.sections.push({title:fd.get("title").trim(),kind:"grid",items:sundays(key).map(x=>({date:x,team:"",names:""}))}); }); });
+  }
+  function openSingNote(){
+    const key=S.singMonth, m=curSing();
+    smallDialog("Note","Shown in red under the schedule and on the main lineup.",`<label>Note<textarea name="note" maxlength="1000">${esc(m.note)}</textarea></label>`,"Save",
+      async fd=>{ await mutateSing(key,d=>{ d.note=fd.get("note").trim(); }); },
+      m.note?"Remove note":null, async()=>{ await mutateSing(key,d=>{ d.note=""; }); });
+  }
+  function openSingNewMonth(){
+    const keys=singKeys(); let def=todayStr().slice(0,7);
+    if(keys.length){ const [y,mo]=keys[keys.length-1].split("-").map(Number); const n=new Date(y,mo,1); def=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"); }
+    smallDialog("New month","Starts with every Sunday of the month and the same tables as the latest month.",`<label>Month<input type="month" name="month" required value="${def}"></label>`,"Create month",
+      async fd=>{ const k=fd.get("month"); if(!/^\d{4}-\d{2}$/.test(k)) throw {code:"bad"};
+        if(keys.includes(k)){ S.singMonth=k; render(); return; }
+        const prev=keys.length?S.sing.find(x=>x.id===keys[keys.length-1]):null;
+        const grids=prev&&prev.sections?prev.sections.filter(s=>s.kind!=="event").map(s=>s.title):[];
+        const titles=grids.length?grids:["Sunday Service","Training"];
+        await saveSing(k,{month:k,note:"",updatedAt:Date.now(),sections:titles.map(t=>({title:t,kind:"grid",items:sundays(k).map(x=>({date:x,team:"",names:""}))}))});
+        S.singMonth=k; render(); });
+  }
+  const splitLines=v=>String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  function memberFields(set,members){
+    const roles=set.roles&&set.roles.length?set.roles:null;
+    if(roles) return roles.map((r,i)=>`<label>${esc(r)}<input type="text" name="m${i}" maxlength="60" value="${esc((members||[])[i]||"")}"></label>`).join("");
+    return `<label>Members, one per line<textarea name="members" rows="6">${esc((members||[]).join("\n"))}</textarea></label>`;
+  }
+  function readMembers(set,fd){ const roles=set.roles&&set.roles.length?set.roles:null; return roles?roles.map((_,i)=>String(fd.get("m"+i)||"").trim()):splitLines(fd.get("members")); }
+  function openTeam(si,ti){
+    const set=S.teams.sets[si], t=set.teams[ti];
+    smallDialog("Edit team",set.title,`<label>Team name<input type="text" name="name" required maxlength="40" value="${esc(t.name)}"></label>${memberFields(set,t.members)}`,"Save",
+      async fd=>{ await mutateTeams(d=>{ const x=d.sets[si].teams[ti]; x.name=fd.get("name").trim(); x.members=readMembers(set,fd); }); },
+      "Remove team",
+      async()=>{ if(!await askConfirm(`Remove ${t.name}?`)) throw {code:"cancel"}; await mutateTeams(d=>{ d.sets[si].teams.splice(ti,1); }); });
+  }
+  function openAddTeam(si){
+    const set=S.teams.sets[si];
+    smallDialog("Add team",set.title,`<label>Team name<input type="text" name="name" required maxlength="40" placeholder="Team C"></label>${memberFields(set,[])}`,"Add team",
+      async fd=>{ await mutateTeams(d=>{ const x=d.sets[si]; x.teams=x.teams||[]; x.teams.push({id:newId(),name:fd.get("name").trim(),members:readMembers(set,fd)}); }); });
+  }
+  function openTeamSet(si){
+    const s=S.teams.sets[si];
+    smallDialog("Rename group","",`<label>Group name<input type="text" name="title" required maxlength="60" value="${esc(s.title)}"></label>`,"Save",
+      async fd=>{ await mutateTeams(d=>{ d.sets[si].title=fd.get("title").trim(); }); },
+      "Remove group",
+      async()=>{ if(!await askConfirm(`Remove ${s.title||"this group"} and its teams?`)) throw {code:"cancel"}; await mutateTeams(d=>{ d.sets.splice(si,1); }); });
+  }
+  function openAddSet(){
+    smallDialog("Add team group","",`<label>Group name<input type="text" name="title" required maxlength="60" placeholder="Christmas Choir"></label>`,"Add group",
+      async fd=>{ await mutateTeams(d=>{ d.sets=d.sets||[]; d.sets.push({id:newId(),title:fd.get("title").trim(),...(S.view==="musicians"?{roles:[...MUS_LABELS]}:{}),teams:[{id:newId(),name:"Team A",members:[]},{id:newId(),name:"Team B",members:[]}]}); }); });
+  }
+
+  form.addEventListener("submit",async ev=>{
+    ev.preventDefault(); if(!onSubmit) return;
+    const fd=new FormData(form); const btn=form.querySelector('[type=submit]'); if(btn) btn.disabled=true;
+    try{ await onSubmit(fd); dlg.close(); } catch(e){ handleWriteError(e); } finally{ if(btn) btn.disabled=false; }
+  });
+  form.addEventListener("click",async ev=>{
+    const a=ev.target.closest("[data-act]"); if(!a) return;
+    if(a.dataset.act==="close") dlg.close();
+    if(a.dataset.act==="delete" && form._delete){ try{ await form._delete(); dlg.close(); } catch(e){ if(!e||e.code!=="cancel") handleWriteError(e); } }
+  });
+
+  /* ---------- events ---------- */
+  $("view").addEventListener("click",ev=>{
+    if(ev.target.closest("[data-stop]")) return;
+    const a=ev.target.closest("[data-act]"); if(!a) return;
+    const act=a.dataset.act;
+    if(act==="open-event") openEvent(a.dataset.id);
+    if(act==="add-event") openEvent(null);
+    if(act==="open-person") openPerson(a.dataset.id);
+    if(act==="add-person") openPerson(null,S.view);
+    if(act==="mus-tab"){ S.musTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
+    if(act==="main-tab"){ S.mainTab=a.dataset.tab; render(); }
+    if(act==="dance-tab"){ S.danceTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
+    if(act==="sing-tab"){ S.singTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
+    const sk=singKeys(), sx=sk.indexOf(S.singMonth), lk=lineKeys(), lx=lk.indexOf(S.mainMonth);
+    const ds=a.dataset, sN=Number(ds.s), iN=Number(ds.i), tN=Number(ds.t);
+    if(act==="sg-prev"&&sx>0){ S.singMonth=sk[sx-1]; render(); }
+    if(act==="sg-next"&&sx<sk.length-1){ S.singMonth=sk[sx+1]; render(); }
+    if(act==="ln-prev"&&lx>0){ S.mainMonth=lk[lx-1]; render(); }
+    if(act==="ln-next"&&lx<lk.length-1){ S.mainMonth=lk[lx+1]; render(); }
+    if(act==="sg-newmonth") openSingNewMonth();
+    if(act==="sg-delmonth"){ const key=S.singMonth; askConfirm(`Delete the singers ${monthLabel(key)} schedule?`).then(ok=>{ if(!ok) return; S.singMonth=null; return removeSing(key).then(()=>toast("Month deleted")); }).catch(handleWriteError); }
+    if(act==="sg-item") openSingItem(sN,iN);
+    if(act==="sg-cell") openSingCell(sN,iN,Number(ds.r));
+    if(act==="sg-additem") openSingItem(sN,null);
+    if(act==="sg-sec") openSingSec(sN);
+    if(act==="sg-addsec") openSingAddSec();
+    if(act==="sg-addevent") openAddEvent();
+    if(act==="sg-note") openSingNote();
+    if(act==="tm-team") openTeam(sN,tN);
+    if(act==="tm-addteam") openAddTeam(sN);
+    if(act==="tm-set") openTeamSet(sN);
+    if(act==="tm-addset") openAddSet();
+    const k=monthKeys(), i=k.indexOf(S.month), t=Number(a.dataset.t), r=Number(a.dataset.r), c=Number(a.dataset.c);
+    if(act==="ms-prev"&&i>0){ S.month=k[i-1]; render(); }
+    if(act==="ms-next"&&i<k.length-1){ S.month=k[i+1]; render(); }
+    if(act==="ms-newmonth") openNewMonth();
+    if(act==="ms-cell") openCell(t,r,c);
+    if(act==="ms-head") openHead(t,c);
+    if(act==="ms-adddate") openAddDate(t);
+    if(act==="ms-title") openTitle(t);
+    if(act==="ms-label") openLabel(t,r);
+    if(act==="ms-addrow") openAddRow(t);
+    if(act==="ms-addtable") openAddTable();
+    if(act==="ms-delmonth"){ const key=S.month; askConfirm(`Delete the ${monthLabel(key)} schedule?`).then(ok=>{ if(!ok) return; S.month=null; return removeMonth(key).then(()=>toast("Month deleted")); }).catch(handleWriteError); }
+    if(act==="ms-evadd") openMusEvent(null);
+    if(act==="ms-month") openMonthSettings("ms");
+    if(act==="sg-month") openMonthSettings("sg");
+    if(act==="ms-evhead") openMusEvent(Number(a.dataset.e));
+    if(act==="ms-evcell") openEvCell(Number(a.dataset.e),r);
+  });
+  $("view").addEventListener("change",e=>{
+    if(e.target.id==="monthSel"){ S.month=e.target.value; render(); }
+    if(e.target.id==="singSel"){ S.singMonth=e.target.value; render(); }
+    if(e.target.id==="lineSel"){ S.mainMonth=e.target.value; render(); }
+  });
+  $("addBtn").addEventListener("click",()=> !S.canWrite?null:S.view==="schedule"?openEvent(null)
+    : ((S.view==="musicians"&&S.musTab==="schedule")||(S.view==="dancers"&&S.danceTab==="schedule"))?openNewMonth()
+    : (S.view==="singers"&&S.singTab==="schedule")?openSingNewMonth() : openPerson(null,S.view));
+  $("brandEdit").addEventListener("click",openBrand);
+  $("search").addEventListener("input",e=>{ S.q=e.target.value.trim().toLowerCase(); render(); });
+  $("filter").addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return; S.filter=b.dataset.f;
+    $("filter").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); render();
+  });
+  function route(){ const h=location.hash.replace("#",""); S.view=VIEWS.includes(h)?h:"schedule"; S.q=""; $("search").value=""; render(); }
+  window.addEventListener("hashchange",route);
+  window.addEventListener("popstate",route);
+  /* Switch views straight from the click, so navigation works even where hash changes are not delivered (embeds, sandboxed frames). */
+  function go(view){
+    if(!VIEWS.includes(view)) view="schedule";
+    S.view=view; S.q=""; $("search").value="";
+    try{ history.pushState(null,"","#"+view); }catch(_){ try{ location.hash=view; }catch(__){} }
+    render();
+  }
+  document.addEventListener("click",e=>{
+    const a=e.target.closest&&e.target.closest('a[href^="#"]'); if(!a) return;
+    const v=a.getAttribute("href").slice(1); if(!VIEWS.includes(v)) return;
+    e.preventDefault(); go(v);
+  });
+
+  /* ---------- boot ---------- */
+  function setSync(live,text){ $("dot").classList.toggle("live",live); $("syncText").textContent=text; }
+  /* ---------- Leader edit mode (password lock) ---------- */
+  const LEADER_PASSWORD="budgetking", UNLOCK_KEY="leaderUnlocked", memUnlock={v:false};
+  function readUnlocked(){ try{ return sessionStorage.getItem(UNLOCK_KEY)==="1"; }catch(_){ return memUnlock.v; } }
+  function storeUnlocked(v){ memUnlock.v=v; try{ if(v) sessionStorage.setItem(UNLOCK_KEY,"1"); else sessionStorage.removeItem(UNLOCK_KEY); }catch(_){} }
+  const LOCK_SHUT='<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>';
+  const LOCK_OPEN='<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>';
+  function updateLockUi(){
+    const on=S.canWrite;
+    $("lockIcon").innerHTML=on?LOCK_OPEN:LOCK_SHUT;
+    $("lockText").textContent=on?"Lock Editing":"Unlock Editing";
+    $("lockBtn").classList.toggle("on",on); $("lockBtn").setAttribute("aria-pressed",on?"true":"false");
+    $("sideFoot").textContent=on?"Editing is unlocked. Everyone sees changes live.":"View-only. Everyone sees changes live.";
+    applyWriteMode();
+  }
+  function setEditing(on){
+    S.canWrite=on; storeUnlocked(on);
+    if(!on){ [$("dlg"),$("cfmDlg")].forEach(d=>{ try{ if(d.open) d.close(); }catch(_){} }); }
+    updateLockUi(); render();
+  }
+  $("lockBtn").addEventListener("click",()=>{
+    if(S.canWrite){ setEditing(false); toast("Editing locked"); return; }
+    $("pwInput").value=""; $("pwErr").hidden=true; $("pwDlg").showModal(); $("pwInput").focus();
+  });
+  $("pwCancel").addEventListener("click",()=>$("pwDlg").close());
+  $("pwForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    if($("pwInput").value===LEADER_PASSWORD){ $("pwDlg").close(); setEditing(true); toast("Editing unlocked"); }
+    else { $("pwErr").hidden=false; $("pwInput").select(); }
+  });
+
+  /* ---------- Firebase / Firestore ---------- */
+  const firebaseConfig = {
+    apiKey: "AIzaSyDj7VkKcLUNXhqK41PthPTBtTH-aXy3Dvo",
+    authDomain: "jia-santa-maria.firebaseapp.com",
+    projectId: "jia-santa-maria",
+    storageBucket: "jia-santa-maria.firebasestorage.app",
+    messagingSenderId: "761073721907",
+    appId: "1:761073721907:web:f6c44a94ad2a9fa1cdf946",
+    measurementId: "G-VNQ1Q5W56Q"
+  };
+  /* Default data. It is written to Firestore once, the first time the page loads and Firestore is empty. */
+  const SEED={"events":[],"people":[],"musicSchedule":[{"id":"2026-12","data":{"evRows":["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"],"events":[{"cells":[{"hl":false,"name":""},{"hl":false,"name":"Clarence"},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-11","title":"LPC"},{"cells":[{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-12","title":"Festival of Talent"},{"cells":[{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-25","title":"Worship Night"}],"month":"2026-12","tables":[{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Jed"},{"hl":false,"name":"Clarence"},{"hl":false,"name":"JJ"},{"hl":false,"name":"Clarence"}],"label":"Drummer"},{"cells":[{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Abby"},{"hl":false,"name":"Kuya Jonathan"}],"label":"Acoustic Guitarist"},{"cells":[{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"},{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"}],"label":"Bassist"},{"cells":[{"hl":true,"name":"JJ"},{"hl":false,"name":"Cristian"},{"hl":true,"name":"Cristian"},{"hl":true,"name":"JJ"}],"label":"Electric Guitarist"},{"cells":[{"hl":false,"name":"Faith"},{"hl":true,"name":"Angel beth"},{"hl":false,"name":"Ate Rose"},{"hl":false,"name":"Ate Rose"}],"label":"Keyboardist"}],"title":"Sunday Service"},{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Jed"},{"hl":false,"name":"JJ"},{"hl":false,"name":"JJ"},{"hl":false,"name":"JJ"}],"label":"Drummer"},{"cells":[{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Abby"},{"hl":false,"name":"Kuya Jonathan"}],"label":"Acoustic Guitarist"},{"cells":[{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"},{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"}],"label":"Bassist"},{"cells":[{"hl":false,"name":"JJ"},{"hl":false,"name":"Cristian"},{"hl":false,"name":"Cristian"},{"hl":false,"name":"Cristian"}],"label":"Electric Guitarist"},{"cells":[{"hl":false,"name":"Faith"},{"hl":false,"name":"Angel beth"},{"hl":false,"name":"Ate Rose"},{"hl":false,"name":"Ate Rose"}],"label":"Keyboardist"}],"title":"SOW Training"}],"updatedAt":1795812758903}}],"danceSchedule":[{"id":"2026-12","data":{"month":"2026-12","tables":[{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Hannah"},{"hl":false,"name":"JL"},{"hl":false,"name":"Tita Anna"},{"hl":false,"name":"Kaycee"}],"label":"Leader"},{"cells":[{"hl":false,"name":"Noah"},{"hl":false,"name":"Diana"},{"hl":false,"name":"Mikay"},{"hl":false,"name":"Babeng"}],"label":"Dancer"},{"cells":[{"hl":false,"name":"Princess"},{"hl":false,"name":"Daves"},{"hl":false,"name":"Princess"},{"hl":false,"name":"Diana"}],"label":"Dancer"}],"title":"Sunday Service"}],"updatedAt":1795796029914}}],"singerSchedule":[{"id":"2026-12","data":{"month":"2026-12","note":"","sections":[{"items":[{"date":"2026-12-06","names":"Jerico/Mike, JM, Angel, Daves","team":""},{"date":"2026-12-13","names":"Emman, Abby, Nilgen, Au","team":""},{"date":"2026-12-20","names":"Jerico/Mike, JM, Angel, Daves","team":""},{"date":"2026-12-27","names":"Emman, Abby, Nilgen, Au","team":""}],"kind":"grid","title":"Sunday Service"},{"items":[{"date":"2026-12-06","names":"","team":""},{"date":"2026-12-13","names":"Abby, Mikay, Diana, Daniel","team":""},{"date":"2026-12-20","names":"","team":""},{"date":"2026-12-27","names":"","team":""}],"kind":"grid","title":"Training"},{"items":[{"date":"2026-12-11","names":"Emman","team":""}],"kind":"event","title":"LPC"},{"items":[{"date":"2026-12-12","names":"Au, JL, Diana, Princess","team":""}],"kind":"event","title":"Festival of Talent"},{"items":[{"date":"2026-12-25","names":"ACTS","team":""}],"kind":"event","title":"Worship Night"}],"updatedAt":1795795842084}}],"meta":{"meta/settings":{"name":"JIA Sta.Maria","subtitle":"CMA Schedule"}}};
+  const seedList=col=>(SEED[col]||[]).map(d=>({id:d.id,...clone(d.data)}));
+  function goLocal(){
+    S.db=null; S.local=true; S.canWrite=readUnlocked(); applyWriteMode();
+    S.events=seedList("events"); S.people=seedList("people"); S.musList=seedList("musicSchedule"); S.sing=seedList("singerSchedule"); S.dance=seedList("danceSchedule");
+    S.settings=clone(SEED.meta["meta/settings"]||{}); renderBrand();
+    setSync(false,"Offline");
+    $("notice").textContent="Couldn't connect to Firebase, so changes here last only until you close the page. Check your internet connection and reload.";
+    render();
+  }
+  async function seedIfEmpty(db){
+    const flag=db.doc("meta/seeded");
+    if((await flag.get()).exists) return;
+    const batch=db.batch();
+    for(const col of ["events","people","musicSchedule","danceSchedule","singerSchedule"]){
+      const snap=await db.collection(col).limit(1).get();
+      if(snap.empty) (SEED[col]||[]).forEach(d=>batch.set(db.collection(col).doc(d.id),d.data));
+    }
+    for(const path of Object.keys(SEED.meta||{})){
+      const s=await db.doc(path).get(); if(!s.exists) batch.set(db.doc(path),SEED.meta[path]);
+    }
+    batch.set(flag,{seededAt:Date.now()});
+    await batch.commit();
+  }
+
+  S.canWrite=readUnlocked(); updateLockUi(); renderBrand(); route();
+
+  (async ()=>{
+    if(!window.firebase||!firebase.firestore){ goLocal(); return; }
+    let db;
+    try{ firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ console.error(e); goLocal(); return; }
+    S.db=db; S.canWrite=readUnlocked(); applyWriteMode(); render();
+    const timer=setTimeout(()=>{ if(!(S.gotEvents&&S.gotPeople&&S.gotSched&&S.gotSing)){ setSync(false,"Can't reach saved data yet"); } },10000);
+    const settle=snap=>{ if(S.gotEvents&&S.gotPeople&&S.gotSched&&S.gotSing&&!snap.metadata.fromCache){ clearTimeout(timer); setSync(true,"Live"); } };
+    const onErr=e=>{ clearTimeout(timer); setSync(false,"Offline"); console.error(e);
+      if(e&&e.code==="permission-denied") $("notice").textContent="Firestore is blocking access. In the Firebase console, open Firestore Database, then Rules, and allow read and write.";
+      S.gotEvents=S.gotPeople=S.gotSched=S.gotSing=S.gotDance=true; render(); };
+    try{ await seedIfEmpty(db); }catch(e){ console.error(e); }
+    db.collection("events").onSnapshot(snap=>{ S.events=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotEvents=true; settle(snap); render(); },onErr);
+    db.collection("people").onSnapshot(snap=>{ S.people=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotPeople=true; settle(snap); render(); },onErr);
+    db.collection("musicSchedule").onSnapshot(snap=>{ S.musList=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotSched=true; settle(snap); render(); },onErr);
+    db.collection("danceSchedule").onSnapshot(snap=>{ S.dance=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotDance=true; render(); },onErr);
+    db.collection("singerSchedule").onSnapshot(snap=>{ S.sing=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotSing=true; settle(snap); render(); },onErr);
+    ["musicians","singers","dancers"].forEach(g=>db.doc("meta/teams-"+g).onSnapshot(snap=>{ S.rteams[g]=snap.exists?clone(snap.data()):null; render(); },()=>{}));
+    db.doc("meta/settings").onSnapshot(snap=>{ S.settings=snap.exists?{...snap.data()}:{}; renderBrand(); },()=>{});
+  })();
+})();
+</script>
+</body>
+</html>
