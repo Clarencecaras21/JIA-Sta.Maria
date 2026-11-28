@@ -114,6 +114,9 @@ main{min-width:0;padding:24px 32px 48px}
 .addrow{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:center}
 .addrow input{min-width:0}
 .addrow-x{padding:6px 11px;font-size:18px;line-height:1}
+.rgroup{margin:0 0 20px}
+.rg-title{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700;color:var(--g)}
+.rg-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 8px}
 .roster{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
 .person{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 16px;cursor:pointer;text-align:left;width:100%;display:grid;grid-template-columns:minmax(190px,1.2fr) minmax(150px,1fr) minmax(170px,1.3fr);align-items:center;gap:16px;font:inherit;color:inherit}
 .person:last-child{border-bottom:0}
@@ -516,16 +519,30 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
         <p>${none?`Add your ${G.label.toLowerCase()} so you can book them into the schedule.`:"Try a different name or part."}</p>
         ${S.canWrite&&none?`<button class="btn" type="button" data-act="add-person">Add ${G.one}</button>`:""}</div>`;
     }
-    return `<div class="roster">${list.map(p=>{
+    const personRow=p=>{
       const booked=S.events.filter(e=>(e.people||[]).includes(p.id)&&(e.date||"")>=t).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")));
       const next=booked[0];
       const tel=(p.phone||"").replace(/[^\d+]/g,"");
       return `<button type="button" class="person g-${esc(g)}" data-act="open-person" data-id="${esc(p.id)}">
         <div class="p-head"><div class="avatar">${esc(initials(p.name))}</div>
-          <div><div class="p-name">${esc(p.name||"Unnamed")}</div>${p.part?`<div class="p-part">${esc(p.part)}</div>`:""}</div></div>
-        ${(p.phone||p.email)?`<div class="p-contact">${p.phone?`<a href="tel:${esc(tel)}" data-stop>${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>`:""}</div>`:""}
+          <div><div class="p-name">${esc(p.name||"Unnamed")}</div></div></div>
+        ${(p.phone||p.email)?`<div class="p-contact">${p.phone?`<a href="tel:${esc(tel)}" data-stop>${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>`:""}</div>`:"<div></div>"}
         <div class="p-next">${next?`Next: <b>${esc(next.title||"Untitled")}</b>, ${esc(dateParts(next.date).short)}${booked.length>1?` and ${booked.length-1} more`:""}`:"Not booked for anything upcoming"}</div>
-      </button>`;}).join("")}</div>`;
+      </button>`;};
+    /* group by role: "Drummer" with every drummer under it, and so on */
+    const groups=new Map();
+    list.forEach(p=>{ const label=(p.part||"").trim(), k=norm(label); if(!groups.has(k)) groups.set(k,{label,people:[]}); groups.get(k).people.push(p); });
+    const order=g==="musicians"?MUS_LABELS.map(norm):[];
+    const arr=[...groups.entries()].sort((x,y)=>{
+      if(!x[0]) return 1; if(!y[0]) return -1;
+      const i=order.indexOf(x[0]), j=order.indexOf(y[0]);
+      if(i>=0||j>=0) return (i<0?99:i)-(j<0?99:j);
+      return x[0].localeCompare(y[0]);
+    });
+    return arr.map(([k,grp])=>{
+      const known=g==="musicians"?MUS_LABELS.find(l=>norm(l)===k):null;
+      return `<section class="rgroup g-${esc(g)}"><h3 class="rg-title">${esc(known||grp.label||"No role yet")}<span class="rg-count">${grp.people.length}</span></h3><div class="roster">${grp.people.map(personRow).join("")}</div></section>`;
+    }).join("");
   }
 
   function render(){
@@ -598,16 +615,18 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     dlg.showModal();
   }
 
+  function roleOptions(g){ const seen=new Map(); [...(g==="musicians"?MUS_LABELS:[]),...S.people.filter(x=>x.group===g).map(x=>(x.part||"").trim()).filter(Boolean)].forEach(r=>{ if(!seen.has(norm(r))) seen.set(norm(r),r); }); return [...seen.values()].map(r=>`<option value="${esc(r)}">`).join(""); }
   function openPerson(id,group){
     const p = id ? S.people.find(x=>x.id===id) : {group};
     if(!p) return;
     const G=GROUPS[p.group]||GROUPS.musicians; const ro=!S.canWrite;
     if(!id&&!ro){
-      const rowHtml=()=>`<div class="addrow"><input type="text" name="n" maxlength="80" placeholder="Name" autocomplete="off"><input type="text" name="p" maxlength="80" placeholder="${esc(G.ph)} (optional)" autocomplete="off"><button type="button" class="btn ghost addrow-x" aria-label="Remove this row" title="Remove this row">×</button></div>`;
+      const rowHtml=()=>`<div class="addrow"><input type="text" name="n" maxlength="80" placeholder="Name" autocomplete="off"><input type="text" name="p" list="roleList" maxlength="80" placeholder="${esc(G.ph)} (optional)" autocomplete="off"><button type="button" class="btn ghost addrow-x" aria-label="Remove this row" title="Remove this row">×</button></div>`;
       form.innerHTML=`<h2>Add ${G.label.toLowerCase()}</h2>
         <fieldset>
           <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
           <div class="addrows" id="addRows">${rowHtml()}${rowHtml()}${rowHtml()}</div>
+          <datalist id="roleList">${roleOptions(p.group)}</datalist>
           <button type="button" class="btn ghost" id="addRowBtn">+ Add another</button>
           <p class="sg-hint" style="margin:0">You can also paste a list into a name box, one name per line or separated by commas. Add phone, email or notes later by clicking a name.</p>
         </fieldset>
@@ -633,7 +652,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
       <fieldset ${ro?"disabled":""}>
         <label>Name<input type="text" name="name" required maxlength="80" value="${esc(p.name)}"></label>
         <div class="row">
-          <label>${G.part}<input type="text" name="part" maxlength="80" placeholder="${esc(G.ph)}" value="${esc(p.part)}"></label>
+          <label>${G.part}<input type="text" name="part" list="roleList" maxlength="80" placeholder="${esc(G.ph)}" value="${esc(p.part)}"><datalist id="roleList">${roleOptions(p.group)}</datalist></label>
           <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
         </div>
         <div class="row">
