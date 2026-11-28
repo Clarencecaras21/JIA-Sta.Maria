@@ -110,17 +110,19 @@ main{min-width:0;padding:24px 32px 48px}
 .chip.dancers{background:var(--dance-soft);color:var(--dance)}
 
 /* Roster */
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.person{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
-.person:hover{border-color:var(--g)}
+.roster{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.person{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 16px;cursor:pointer;text-align:left;width:100%;display:grid;grid-template-columns:minmax(190px,1.2fr) minmax(150px,1fr) minmax(170px,1.3fr);align-items:center;gap:16px;font:inherit;color:inherit}
+.person:last-child{border-bottom:0}
+.person:hover{background:var(--surface-2)}
+@media (max-width:720px){.person{grid-template-columns:1fr;gap:6px;padding:12px 14px}}
 .p-head{display:flex;gap:12px;align-items:center}
-.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--gs);color:var(--g);flex:none}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--gs);color:var(--g);flex:none}
 .p-name{font-weight:700;font-size:16px;line-height:1.2}
 .p-part{color:var(--muted);font-size:14px}
 .p-contact{font-size:14px;display:flex;flex-direction:column;gap:2px}
 .p-contact a{color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-contact a:hover{text-decoration:underline}
-.p-next{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.p-next{font-size:13.5px;color:var(--muted)}
 .p-next b{color:var(--text);font-weight:600}
 .g-musicians{--g:var(--mus);--gs:var(--mus-soft)}
 .g-singers{--g:var(--sing);--gs:var(--sing-soft)}
@@ -409,7 +411,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   function addMonths(k,n){ const [y,m]=k.split("-").map(Number); const d=new Date(y,m-1+n,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
   function monthRange(existing){
     const cur=todayStr().slice(0,7), ex=[...new Set(existing)].sort();
-    const start=ex[0]||cur, last=ex.length&&ex[ex.length-1]>cur?ex[ex.length-1]:cur, end=addMonths(last,12);
+    const start=ex[0]||cur, lastEx=ex.length?ex[ex.length-1]:cur, end=lastEx>"2030-12"?lastEx:"2030-12";
     const out=new Set(ex); for(let k=start;k<=end;k=addMonths(k,1)) out.add(k); return [...out].sort();
   }
   const MUS_LABELS=["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"];
@@ -596,6 +598,28 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const p = id ? S.people.find(x=>x.id===id) : {group};
     if(!p) return;
     const G=GROUPS[p.group]||GROUPS.musicians; const ro=!S.canWrite;
+    if(!id&&!ro){
+      form.innerHTML=`<h2>Add ${G.label.toLowerCase()}</h2>
+        <fieldset>
+          <label>Names, one per line<textarea name="names" rows="7" required placeholder="Type or paste several names, one on each line"></textarea></label>
+          <div class="row">
+            <label>${G.part}<input type="text" name="part" maxlength="80" placeholder="${esc(G.ph)}"></label>
+            <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
+          </div>
+          <p class="sg-hint" style="margin:0">The role and section apply to everyone on the list. Add phone, email or notes later by clicking a name.</p>
+        </fieldset>
+        <div class="dlg-actions"><span class="spacer"></span>
+          <button type="button" class="btn ghost" data-act="close">Cancel</button>
+          <button type="submit" class="btn">Add to list</button></div>`;
+      onSubmit=async fd=>{
+        const group=fd.get("group"), part=fd.get("part").trim(), have=new Set(S.people.filter(x=>x.group===group).map(x=>norm(x.name))), fresh=[];
+        splitLines(fd.get("names")).forEach(n=>{ const k=norm(n); if(!have.has(k)){ have.add(k); fresh.push(n); } });
+        for(const n of fresh) await saveDoc("people",null,{name:n,part,group,phone:"",email:"",notes:"",updatedAt:Date.now()});
+        const skipped=splitLines(fd.get("names")).length-fresh.length;
+        toast(fresh.length?`Added ${fresh.length} to ${GROUPS[group].label}${skipped?` (${skipped} already on the list)`:""}`:"Everyone was already on the list");
+      };
+      form._delete=null; dlg.showModal(); return;
+    }
     form.innerHTML=`<h2>${ro?esc(p.name||G.one):id?"Edit "+G.one:"Add "+G.one}</h2>
       <fieldset ${ro?"disabled":""}>
         <label>Name<input type="text" name="name" required maxlength="80" value="${esc(p.name)}"></label>
@@ -957,7 +981,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const items=(sec&&sec.items)||[];
     const dates=[...new Set([...(t.dates||[]),...items.map(i=>i.date).filter(Boolean),...((dt&&dt.dates)||[])])].sort();
     const cols=dates.length+1;
-    const head=`<tr><th class="ms-sub ln-title" colspan="${cols}">${esc(t.title||"")}</th></tr><tr><th class="ln-corner"></th>${dates.map(d=>`<th>${dayNum(d)}</th>`).join("")}</tr>`;
+    const head=`<tr><th class="ms-sub ln-title" colspan="${cols}">${esc(t.title||"")}</th></tr><tr><th class="ln-corner"></th>${dates.map(d=>`<th>${fmtHead(d)}</th>`).join("")}</tr>`;
     const gridRows=(tb,lab)=>(tb.rows||[]).map(r=>`<tr><th scope="row" class="ms-label">${esc(lab(r.label))}</th>${dates.map(d=>{ const ci=(tb.dates||[]).indexOf(d); const c=ci>=0?((r.cells||[])[ci]||{}):{}; return `<td class="${c.hl?"hl":""}">${esc(c.name||"")}</td>`; }).join("")}</tr>`).join("");
     const gap=()=>`<tr class="ln-gap" aria-hidden="true"><td colspan="${cols}"></td></tr>`;
     let body=gridRows(t,instName);
@@ -975,7 +999,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   const INSTRUMENTS={D:"Drummer",A:"Acoustic Guitarist",B:"Bassist",E:"Electric Guitarist",K:"Keyboardist"};
   const instName=l=>INSTRUMENTS[String(l||"").trim().toUpperCase()]||l||"";
   function lnEvents(cols,labels,title){
-    const head=`<tr><th class="ms-sub ln-title" colspan="${cols.length+1}">${esc(title||"Other Events")}</th></tr><tr><th class="ln-corner"></th>${cols.map(c=>`<th>${dayNum(c.date)}</th>`).join("")}</tr>`;
+    const head=`<tr><th class="ms-sub ln-title" colspan="${cols.length+1}">${esc(title||"Other Events")}</th></tr><tr><th class="ln-corner"></th>${cols.map(c=>`<th>${fmtHead(c.date)}</th>`).join("")}</tr>`;
     let body=`<tr><th scope="row" class="ms-label">Event</th>${cols.map(c=>`<td class="sg-ev">${esc(c.title)}</td>`).join("")}</tr>`;
     if(cols.some(c=>c.mus)) body+=labels.map((l,ri)=>`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${esc(instName(l))}</th>${cols.map(c=>{ const x=(c.mus&&c.mus[ri])||{}; return `<td class="${x.hl?"hl":""}">${esc(x.name||"")}</td>`; }).join("")}</tr>`).join("");
     if(cols.some(c=>c.ppl.length)){
