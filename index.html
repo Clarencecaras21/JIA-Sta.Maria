@@ -280,7 +280,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     <nav aria-label="Sections">
       <a href="#schedule" data-view="schedule">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>
-        Main Schedule<span class="badge" id="c-schedule">0</span>
+        Lineup Overview<span class="badge" id="c-schedule">0</span>
       </a>
       <a href="#musicians" data-view="musicians">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -301,7 +301,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
 
   <main>
     <div class="top">
-      <h1 id="vtitle">Main Schedule</h1>
+      <h1 id="vtitle">Lineup Overview</h1>
       <span class="sync"><span class="dot" id="dot"></span><span id="syncText">Connecting…</span></span>
       <button type="button" class="lockbtn" id="lockBtn"><svg id="lockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span id="lockText">Unlock Editing</span></button>
       <div class="tools">
@@ -531,7 +531,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const v=S.view;
     msKind = v==="dancers"?"dance":"mus";
     document.querySelectorAll("nav a").forEach(a=>{ if(a.dataset.view===v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-    $("vtitle").textContent = v==="schedule"?"Main Schedule":GROUPS[v].label;
+    $("vtitle").textContent = v==="schedule"?"Lineup Overview":GROUPS[v].label;
     const musSched = (v==="musicians" && S.musTab==="schedule") || (v==="dancers" && S.danceTab==="schedule");
     const singSched = v==="singers" && S.singTab==="schedule";
     const lineup = v==="schedule" && S.mainTab==="lineup";
@@ -541,7 +541,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     $("search").style.display = (musSched||singSched||lineup)?"none":"";
     const loading = S.db && !(S.gotEvents && S.gotPeople && S.gotSched && S.gotSing);
     if(loading){ $("view").innerHTML='<div class="empty"><p>Loading…</p></div>'; return; }
-    $("view").innerHTML = v==="schedule"? tabsHtml("main-tab",S.mainTab,[["lineup","Monthly lineup"],["events","Events"]],"Main schedule view")+(lineup?renderLineup():renderSchedule())
+    $("view").innerHTML = v==="schedule"? tabsHtml("main-tab",S.mainTab,[["lineup","Monthly lineup"],["events","Events"]],"Lineup Overview view")+(lineup?renderLineup():renderSchedule())
       : v==="musicians"? musTabs()+(musSched?renderMusicSchedule():renderRoster(v)+rosterTeams())
       : v==="singers"? tabsHtml("sing-tab",S.singTab,[["schedule","Schedule"],["roster","Roster"]],"Singers view")+(singSched?renderSingerSchedule():renderRoster(v)+rosterTeams())
       : v==="dancers"? tabsHtml("dance-tab",S.danceTab,[["schedule","Schedule"],["roster","Roster"]],"Dancers view")+(musSched?(S.db&&!S.gotDance?'<div class="empty"><p>Loading…</p></div>':renderMusicSchedule()):renderRoster(v)+rosterTeams())
@@ -684,12 +684,12 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   function musEventsTable(m){
     const w=S.canWrite, evs=(m.events||[]).map((e,ei)=>({e,ei})).sort((a,b)=>String(a.e.date).localeCompare(String(b.e.date)));
     if(!evs.length&&!w) return "";
-    const labels=evRowLabels(m), span=evs.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
-    const head=`<tr><th class="ms-sub" colspan="${span}">Other Events</th></tr>
-      <tr><th class="sg-corner"></th>${evs.map(x=>`<th>${cb("evhead",{e:x.ei},esc(x.e.date?fmtHead(x.e.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="ms-evadd" aria-label="Add event" title="Add event">+</button></th>`:""}</tr>`;
+    const labels=evRowLabels(m), evT=m.evTitle||"Other Events", span=evs.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
+    const head=`<tr><th class="ms-sub" colspan="${span}">${cb("evtitle",{},esc(evT),"Name this table")}</th></tr>
+      <tr><th class="sg-corner">${w?'<button type="button" class="cellbtn add" data-act="ms-evaddrow">+ Row</button>':""}</th>${evs.map(x=>`<th>${cb("evhead",{e:x.ei},esc(x.e.date?fmtHead(x.e.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="ms-evadd" aria-label="Add event" title="Add event">+</button></th>`:""}</tr>`;
     if(!evs.length) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">Add an event with the + button.</td></tr></tbody></table></div>`;
     let body=`<tr><th scope="row" class="ms-label">Event</th>${evs.map(x=>`<td class="sg-ev">${cb("evhead",{e:x.ei},esc(x.e.title),"Name")}</td>`).join("")}${add}</tr>`;
-    labels.forEach((l,ri)=>{ body+=`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${esc(l)}</th>${evs.map(x=>{ const c=(x.e.cells||[])[ri]||{}; return `<td class="${c.hl?"hl":""}">${cb("evcell",{e:x.ei,r:ri},esc(c.name),"")}</td>`; }).join("")}${add}</tr>`; });
+    labels.forEach((l,ri)=>{ body+=`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${cb("evrow",{r:ri},esc(l),"Name")}</th>${evs.map(x=>{ const c=(x.e.cells||[])[ri]||{}; return `<td class="${c.hl?"hl":""}">${cb("evcell",{e:x.ei,r:ri},esc(c.name),"")}</td>`; }).join("")}${add}</tr>`; });
     return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   }
   function musNames(){ return [...new Set(S.people.filter(p=>p.group==="musicians").map(p=>p.name).filter(Boolean))].sort(); }
@@ -705,6 +705,26 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
       async()=>{ if(!await askConfirm(`Delete the ${kind} ${label} schedule?`)) throw {code:"cancel"};
         if(sg){ S.singMonth=null; await removeSing(key); } else { S.month=null; await removeMonth(key); }
         toast("Month deleted"); });
+  }
+  function openEvTitle(p){
+    const sg=p==="sg", key=sg?S.singMonth:S.month, m=sg?curSing():curMonth(), cur=m.evTitle||"Other Events";
+    smallDialog("Table settings","Other Events",`<label>Table name<input type="text" name="title" required maxlength="60" value="${esc(cur)}"></label>`,"Save",
+      async fd=>{ const v=fd.get("title").trim(); await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=v; }); },
+      "Remove all events",
+      async()=>{ if(!await askConfirm("Remove every event in this table?")) throw {code:"cancel"};
+        await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=""; if(sg) d.sections=(d.sections||[]).filter(x=>x.kind!=="event"); else d.events=[]; }); });
+  }
+  function openEvRow(ri){
+    const m=curMonth(), key=S.month, labels=evRowLabels(m), isNew=ri==null;
+    smallDialog(isNew?"Add row":"Edit row","Other Events",`<label>Row name<input type="text" name="label" required maxlength="40" value="${esc(isNew?"":labels[ri])}" placeholder="Sound"></label>`,
+      isNew?"Add row":"Save",
+      async fd=>{ const label=fd.get("label").trim();
+        await mutateMonth(key,d=>{ if(!d.evRows||!d.evRows.length) d.evRows=labels.slice(); d.events=d.events||[];
+          if(isNew){ d.evRows.push(label); d.events.forEach(e=>{ e.cells=e.cells||[]; while(e.cells.length<d.evRows.length) e.cells.push({name:"",hl:false}); }); }
+          else d.evRows[ri]=label; }); },
+      isNew?null:"Remove row",
+      async()=>{ if(!await askConfirm(`Remove the ${labels[ri]} row from this table?`)) throw {code:"cancel"};
+        await mutateMonth(key,d=>{ if(!d.evRows||!d.evRows.length) d.evRows=labels.slice(); d.evRows.splice(ri,1); (d.events||[]).forEach(e=>{ if(e.cells) e.cells.splice(ri,1); }); }); });
   }
   function openMusEvent(ei){
     const m=curMonth(), key=S.month, b=monthBounds(key), ev=ei==null?{title:"",date:"",cells:[]}:(m.events||[])[ei]; if(!ev) return;
@@ -880,8 +900,8 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     (m.sections||[]).forEach((s,si)=>{ if(s.kind==="event") (s.items||[]).forEach((it,ii)=>cols.push({s,si,it,ii})); });
     cols.sort((a,b)=>String(a.it.date).localeCompare(String(b.it.date)));
     if(!cols.length&&!w) return "";
-    const span=cols.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
-    const head=`<tr><th class="ms-sub" colspan="${span}">Other Events</th></tr>
+    const evT=m.evTitle||"Other Events", span=cols.length+1+(w?1:0), add=w?'<td class="ms-add"></td>':"";
+    const head=`<tr><th class="ms-sub" colspan="${span}">${sgc("sg-evtitle",{},esc(evT),"Name this table")}</th></tr>
       <tr><th class="sg-corner"></th>${cols.map(c=>`<th>${sgc("sg-item",{s:c.si,i:c.ii},esc(c.it.date?fmtHead(c.it.date):""),"Pick a date")}</th>`).join("")}${w?`<th class="ms-add"><button type="button" class="cellbtn add" data-act="sg-addevent" aria-label="Add event" title="Add event">+</button></th>`:""}</tr>`;
     if(!cols.length) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">Add an event with the + button.</td></tr></tbody></table></div>`;
     const ppl=cols.map(c=>itemPeople(c.it)), n=Math.max(1,...ppl.map(p=>p.length))+(w?1:0);
@@ -954,8 +974,8 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   }
   const INSTRUMENTS={D:"Drummer",A:"Acoustic Guitarist",B:"Bassist",E:"Electric Guitarist",K:"Keyboardist"};
   const instName=l=>INSTRUMENTS[String(l||"").trim().toUpperCase()]||l||"";
-  function lnEvents(cols,labels){
-    const head=`<tr><th class="ms-sub ln-title" colspan="${cols.length+1}">Other Events</th></tr><tr><th class="ln-corner"></th>${cols.map(c=>`<th>${dayNum(c.date)}</th>`).join("")}</tr>`;
+  function lnEvents(cols,labels,title){
+    const head=`<tr><th class="ms-sub ln-title" colspan="${cols.length+1}">${esc(title||"Other Events")}</th></tr><tr><th class="ln-corner"></th>${cols.map(c=>`<th>${dayNum(c.date)}</th>`).join("")}</tr>`;
     let body=`<tr><th scope="row" class="ms-label">Event</th>${cols.map(c=>`<td class="sg-ev">${esc(c.title)}</td>`).join("")}</tr>`;
     if(cols.some(c=>c.mus)) body+=labels.map((l,ri)=>`<tr${ri===0?' class="wl-first"':""}><th scope="row" class="ms-label">${esc(instName(l))}</th>${cols.map(c=>{ const x=(c.mus&&c.mus[ri])||{}; return `<td class="${x.hl?"hl":""}">${esc(x.name||"")}</td>`; }).join("")}</tr>`).join("");
     if(cols.some(c=>c.ppl.length)){
@@ -981,7 +1001,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     events.forEach(s=>(s.items||[]).forEach(it=>{ if(it.date){ const c=colFor(s.title,it.date); c.ppl=c.ppl.concat(itemPeople(it)); } }));
     ((mus&&mus.events)||[]).forEach(ev=>{ if(ev.date){ const c=colFor(ev.title,ev.date); c.mus=ev.cells||[]; } });
     const evCols=[...cmap.values()].sort((a,b)=>a.date.localeCompare(b.date)||norm(a.title).localeCompare(norm(b.title)));
-    const other=evCols.length?lnEvents(evCols,evRowLabels(mus)):"";
+    const other=evCols.length?lnEvents(evCols,evRowLabels(mus),(mus&&mus.evTitle)||(sing&&sing.evTitle)||"Other Events"):"";
     const note=sing&&sing.note?`<p class="ln-note"><b>Singers note:</b> ${esc(sing.note)}</p>`:"";
     return monthNav("ln",keys,key,"lineSel",false)+`<div class="ms-sheet ln-sheet"><div class="ms-title">${esc(monthLabel(key))} Lineup</div>
       <div class="ln-grid">${blocks.map(b=>b.html).join("")}</div>
@@ -1119,6 +1139,10 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     if(act==="ms-addtable") openAddTable();
     if(act==="ms-delmonth"){ const key=S.month; askConfirm(`Delete the ${monthLabel(key)} schedule?`).then(ok=>{ if(!ok) return; S.month=null; return removeMonth(key).then(()=>toast("Month deleted")); }).catch(handleWriteError); }
     if(act==="ms-evadd") openMusEvent(null);
+    if(act==="ms-evtitle") openEvTitle("ms");
+    if(act==="ms-evrow") openEvRow(r);
+    if(act==="ms-evaddrow") openEvRow(null);
+    if(act==="sg-evtitle") openEvTitle("sg");
     if(act==="ms-month") openMonthSettings("ms");
     if(act==="sg-month") openMonthSettings("sg");
     if(act==="ms-evhead") openMusEvent(Number(a.dataset.e));
