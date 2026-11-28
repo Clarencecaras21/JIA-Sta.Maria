@@ -114,7 +114,9 @@ main{min-width:0;padding:24px 32px 48px}
 .addrow{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:center}
 .addrow input{min-width:0}
 .addrow-x{padding:6px 11px;font-size:18px;line-height:1}
-.rgroup{margin:0 0 20px}
+.rgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;align-items:start}
+.rgroup{margin:0;min-width:0}
+.rgroups .person{grid-template-columns:1fr;gap:3px;padding:10px 14px}
 .rg-title{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700;color:var(--g)}
 .rg-count{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 8px}
 .roster{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
@@ -526,8 +528,8 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
       return `<button type="button" class="person g-${esc(g)}" data-act="open-person" data-id="${esc(p.id)}">
         <div class="p-head"><div class="avatar">${esc(initials(p.name))}</div>
           <div><div class="p-name">${esc(p.name||"Unnamed")}</div></div></div>
-        ${(p.phone||p.email)?`<div class="p-contact">${p.phone?`<a href="tel:${esc(tel)}" data-stop>${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>`:""}</div>`:"<div></div>"}
-        <div class="p-next">${next?`Next: <b>${esc(next.title||"Untitled")}</b>, ${esc(dateParts(next.date).short)}${booked.length>1?` and ${booked.length-1} more`:""}`:"Not booked for anything upcoming"}</div>
+        ${(p.phone||p.email)?`<div class="p-contact">${p.phone?`<a href="tel:${esc(tel)}" data-stop>${esc(p.phone)}</a>`:""}${p.email?`<a href="mailto:${esc(p.email)}" data-stop>${esc(p.email)}</a>`:""}</div>`:""}
+        ${next?`<div class="p-next">Next: <b>${esc(next.title||"Untitled")}</b>, ${esc(dateParts(next.date).short)}${booked.length>1?` and ${booked.length-1} more`:""}</div>`:""}
       </button>`;};
     /* group by role: "Drummer" with every drummer under it, and so on */
     const groups=new Map();
@@ -539,10 +541,10 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
       if(i>=0||j>=0) return (i<0?99:i)-(j<0?99:j);
       return x[0].localeCompare(y[0]);
     });
-    return arr.map(([k,grp])=>{
+    return `<div class="rgroups">`+arr.map(([k,grp])=>{
       const known=g==="musicians"?MUS_LABELS.find(l=>norm(l)===k):null;
       return `<section class="rgroup g-${esc(g)}"><h3 class="rg-title">${esc(known||grp.label||"No role yet")}<span class="rg-count">${grp.people.length}</span></h3><div class="roster">${grp.people.map(personRow).join("")}</div></section>`;
-    }).join("");
+    }).join("")+`</div>`;
   }
 
   function render(){
