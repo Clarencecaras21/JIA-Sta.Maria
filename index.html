@@ -110,6 +110,10 @@ main{min-width:0;padding:24px 32px 48px}
 .chip.dancers{background:var(--dance-soft);color:var(--dance)}
 
 /* Roster */
+.addrows{display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}
+.addrow{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;align-items:center}
+.addrow input{min-width:0}
+.addrow-x{padding:6px 11px;font-size:18px;line-height:1}
 .roster{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
 .person{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 16px;cursor:pointer;text-align:left;width:100%;display:grid;grid-template-columns:minmax(190px,1.2fr) minmax(150px,1fr) minmax(170px,1.3fr);align-items:center;gap:16px;font:inherit;color:inherit}
 .person:last-child{border-bottom:0}
@@ -599,26 +603,31 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     if(!p) return;
     const G=GROUPS[p.group]||GROUPS.musicians; const ro=!S.canWrite;
     if(!id&&!ro){
+      const rowHtml=()=>`<div class="addrow"><input type="text" name="n" maxlength="80" placeholder="Name" autocomplete="off"><input type="text" name="p" maxlength="80" placeholder="${esc(G.ph)} (optional)" autocomplete="off"><button type="button" class="btn ghost addrow-x" aria-label="Remove this row" title="Remove this row">×</button></div>`;
       form.innerHTML=`<h2>Add ${G.label.toLowerCase()}</h2>
         <fieldset>
-          <label>Names, one per line<textarea name="names" rows="7" required placeholder="Type or paste several names, one on each line"></textarea></label>
-          <div class="row">
-            <label>${G.part}<input type="text" name="part" maxlength="80" placeholder="${esc(G.ph)}"></label>
-            <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
-          </div>
-          <p class="sg-hint" style="margin:0">The role and section apply to everyone on the list. Add phone, email or notes later by clicking a name.</p>
+          <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
+          <div class="addrows" id="addRows">${rowHtml()}${rowHtml()}${rowHtml()}</div>
+          <button type="button" class="btn ghost" id="addRowBtn">+ Add another</button>
+          <p class="sg-hint" style="margin:0">You can also paste a list into a name box, one name per line or separated by commas. Add phone, email or notes later by clicking a name.</p>
         </fieldset>
         <div class="dlg-actions"><span class="spacer"></span>
           <button type="button" class="btn ghost" data-act="close">Cancel</button>
           <button type="submit" class="btn">Add to list</button></div>`;
+      const rows=form.querySelector("#addRows");
+      const addRow=()=>{ rows.insertAdjacentHTML("beforeend",rowHtml()); const i=rows.querySelectorAll('input[name="n"]'); i[i.length-1].focus(); };
+      form.querySelector("#addRowBtn").addEventListener("click",addRow);
+      rows.addEventListener("click",e=>{ const x=e.target.closest(".addrow-x"); if(!x) return; if(rows.children.length>1) x.closest(".addrow").remove(); else x.closest(".addrow").querySelectorAll("input").forEach(i=>i.value=""); });
+      rows.addEventListener("keydown",e=>{ if(e.key!=="Enter"||e.target.name!=="n") return; e.preventDefault();
+        const list=[...rows.querySelectorAll('input[name="n"]')], i=list.indexOf(e.target); if(i<list.length-1) list[i+1].focus(); else addRow(); });
       onSubmit=async fd=>{
-        const group=fd.get("group"), part=fd.get("part").trim(), have=new Set(S.people.filter(x=>x.group===group).map(x=>norm(x.name))), fresh=[];
-        splitLines(fd.get("names")).forEach(n=>{ const k=norm(n); if(!have.has(k)){ have.add(k); fresh.push(n); } });
-        for(const n of fresh) await saveDoc("people",null,{name:n,part,group,phone:"",email:"",notes:"",updatedAt:Date.now()});
-        const skipped=splitLines(fd.get("names")).length-fresh.length;
+        const group=fd.get("group"), ns=fd.getAll("n"), ps=fd.getAll("p"), have=new Set(S.people.filter(x=>x.group===group).map(x=>norm(x.name))), fresh=[]; let total=0;
+        ns.forEach((cell,i)=>{ const part=String(ps[i]||"").trim(); String(cell||"").split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean).forEach(n=>{ total++; const k=norm(n); if(!have.has(k)){ have.add(k); fresh.push({n,part}); } }); });
+        for(const x of fresh) await saveDoc("people",null,{name:x.n,part:x.part,group,phone:"",email:"",notes:"",updatedAt:Date.now()});
+        const skipped=total-fresh.length;
         toast(fresh.length?`Added ${fresh.length} to ${GROUPS[group].label}${skipped?` (${skipped} already on the list)`:""}`:"Everyone was already on the list");
       };
-      form._delete=null; dlg.showModal(); return;
+      form._delete=null; dlg.showModal(); setTimeout(()=>{ const f=form.querySelector('input[name="n"]'); if(f) f.focus(); },0); return;
     }
     form.innerHTML=`<h2>${ro?esc(p.name||G.one):id?"Edit "+G.one:"Add "+G.one}</h2>
       <fieldset ${ro?"disabled":""}>
