@@ -272,7 +272,38 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   .search{flex:1;width:auto}
   .row3{grid-template-columns:1fr 1fr}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sug{display:flex;flex-direction:column;max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);margin:-6px 0 4px}
+.sug[hidden]{display:none}
+.sug button{text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);padding:11px 14px;min-height:44px;font:inherit;font-size:15px;cursor:pointer}
+.sug button:last-child{border-bottom:0}
+.sug button:hover,.sug button:active{background:var(--surface)}
+@keyframes itemIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes titleIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(28px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes subIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#view.anim-sub>*:not(:first-child){animation:subIn .28s ease both}
+:root{--ease:cubic-bezier(.16,1,.3,1)}
+html{scroll-behavior:smooth}
+/* each page glides in piece by piece */
+#view.anim-in>*:not(.rgroups):not(.ms-sheet):not(.ln-grid),
+#view.anim-in .rgroups>.rgroup,#view.anim-in .ms-sheet>*,#view.anim-in .ln-grid>*{animation:itemIn .7s var(--ease) both;animation-delay:calc(var(--d,0)*1ms)}
+#view.anim-in>:nth-child(2),#view.anim-in .ms-sheet>:nth-child(2),#view.anim-in .rgroups>:nth-child(2),#view.anim-in .ln-grid>:nth-child(2){--d:70}
+#view.anim-in>:nth-child(3),#view.anim-in .ms-sheet>:nth-child(3),#view.anim-in .rgroups>:nth-child(3){--d:140}
+#view.anim-in>:nth-child(4),#view.anim-in .ms-sheet>:nth-child(4),#view.anim-in .rgroups>:nth-child(4){--d:200}
+#view.anim-in>:nth-child(5),#view.anim-in .ms-sheet>:nth-child(5),#view.anim-in .rgroups>:nth-child(5){--d:255}
+#view.anim-in>:nth-child(n+6),#view.anim-in .ms-sheet>:nth-child(n+6),#view.anim-in .rgroups>:nth-child(n+6){--d:300}
+#vtitle.anim-in{animation:fadeIn .3s ease}
+dialog[open]{animation:dlgIn .38s var(--ease)}
+dialog[open]::backdrop{animation:fadeIn .3s ease;backdrop-filter:blur(3px)}
+nav a,.btn,.lockbtn,.person,.cellbtn,.seg button,.rg-count{transition:background-color .22s ease,color .22s ease,border-color .22s ease,transform .25s var(--ease),box-shadow .25s ease}
+nav a svg{transition:transform .3s var(--ease)}
+nav a:hover svg{transform:scale(1.12) rotate(-4deg)}
+nav a:hover{transform:translateX(3px)}
+.person:hover{transform:translateX(3px)}
+.btn:hover{transform:translateY(-1px)}
+.btn:active,nav a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -548,7 +579,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   }
 
   function render(){
-    try{ renderInner(); }
+    try{ renderInner(); maybeAnimate(); }
     catch(e){ console.error("render failed",e); const el=$("view"); if(el) el.innerHTML='<div class="empty"><h3>Something went wrong showing this page</h3><p>'+esc(String(e&&e.message||e))+'</p></div>'; }
   }
   function renderInner(){
@@ -623,7 +654,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     if(!p) return;
     const G=GROUPS[p.group]||GROUPS.musicians; const ro=!S.canWrite;
     if(!id&&!ro){
-      const rowHtml=()=>`<div class="addrow"><input type="text" name="n" maxlength="80" placeholder="Name" autocomplete="off"><input type="text" name="p" list="roleList" maxlength="80" placeholder="${esc(G.ph)} (optional)" autocomplete="off"><button type="button" class="btn ghost addrow-x" aria-label="Remove this row" title="Remove this row">×</button></div>`;
+      const rowHtml=()=>`<div class="addrow"><input type="text" name="n" maxlength="80" placeholder="Name" autocomplete="off"><input type="text" name="p" data-suggest="roleList" maxlength="80" placeholder="${esc(G.ph)} (optional)" autocomplete="off"><button type="button" class="btn ghost addrow-x" aria-label="Remove this row" title="Remove this row">×</button></div>`;
       form.innerHTML=`<h2>Add ${G.label.toLowerCase()}</h2>
         <fieldset>
           <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
@@ -654,7 +685,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
       <fieldset ${ro?"disabled":""}>
         <label>Name<input type="text" name="name" required maxlength="80" value="${esc(p.name)}"></label>
         <div class="row">
-          <label>${G.part}<input type="text" name="part" list="roleList" maxlength="80" placeholder="${esc(G.ph)}" value="${esc(p.part)}"><datalist id="roleList">${roleOptions(p.group)}</datalist></label>
+          <label>${G.part}<input type="text" name="part" data-suggest="roleList" maxlength="80" placeholder="${esc(G.ph)}" value="${esc(p.part)}"><datalist id="roleList">${roleOptions(p.group)}</datalist></label>
           <label>Section<select name="group">${Object.keys(GROUPS).map(g=>`<option value="${g}" ${g===p.group?"selected":""}>${GROUPS[g].label}</option>`).join("")}</select></label>
         </div>
         <div class="row">
@@ -728,7 +759,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
           ${dates.map((_,ci)=>{ const c=(r.cells||[])[ci]||{}; return `<td class="${c.hl?"hl":""}">${cb("cell",{t:ti,r:ri,c:ci},esc(c.name),"")}</td>`; }).join("")}
           ${w?'<td class="ms-add"></td>':""}</tr>`).join("")}</tbody></table></div>`;
     }).join("");
-    return nav+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" "+(msKind==="dance"?"Dancers ":"")+"Schedule","ms-month",!m.virtual)}${tables}
+    return nav+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" "+(msKind==="dance"?"Dancers ":"Musician ")+"Schedule","ms-month",!m.virtual)}${tables}
       ${msKind==="mus"?musEventsTable(m):""}
       ${msKind==="mus"?'<p class="ms-legend">Note: Names in <span class="ln-green">green</span> are the Music Director.</p>':""}
       ${w?'<button class="btn ghost" type="button" data-act="ms-addtable">Add table</button>':""}</div>`;
@@ -783,7 +814,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   function openMusEvent(ei){
     const m=curMonth(), key=S.month, b=monthBounds(key), ev=ei==null?{title:"",date:"",cells:[]}:(m.events||[])[ei]; if(!ev) return;
     const labels=evRowLabels(m);
-    const rowsHtml=ei==null?labels.map((l,ri)=>`<label>${esc(l)}<input type="text" name="r${ri}" list="musList" maxlength="60" autocomplete="off"></label>`).join("")+`<datalist id="musList">${musNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`:"";
+    const rowsHtml=ei==null?labels.map((l,ri)=>`<label>${esc(l)}<input type="text" name="r${ri}" data-suggest="musList" maxlength="60" autocomplete="off"></label>`).join("")+`<datalist id="musList">${musNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`:"";
     smallDialog(ei==null?"Add event":"Edit event","",
       `<label>Event<input type="text" name="title" required maxlength="60" autocomplete="off" placeholder="Christmas Eve Service" value="${esc(ev.title)}"></label>
        <label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}" value="${esc(ev.date)}"></label>${rowsHtml}`,
@@ -801,7 +832,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const labels=evRowLabels(m), c=(ev.cells||[])[ri]||{};
     const setCell=v=>async()=>{ await mutateMonth(key,d=>{ const e=d.events[ei]; e.cells=e.cells||[]; while(e.cells.length<=ri) e.cells.push({name:"",hl:false}); e.cells[ri]=v; }); };
     smallDialog(`${labels[ri]||"Row"} on ${ev.date?fmtHead(ev.date):""}`, ev.title,
-      `<label>Name<input type="text" name="name" list="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
+      `<label>Name<input type="text" name="name" data-suggest="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
        <datalist id="musList">${musNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
        <label class="check"><input type="checkbox" name="hl" ${c.hl?"checked":""}>Music Director (shows in green)</label>`,
       "Save",
@@ -823,7 +854,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const m=curMonth(), t=m.tables[ti], r=t.rows[ri], c=(r.cells||[])[ci]||{}, key=S.month;
     const names=[...new Set(S.people.filter(p=>p.group===(msKind==="dance"?"dancers":"musicians")).map(p=>p.name).filter(Boolean))].sort();
     smallDialog(`${r.label||"Row"} on ${fmtHead(t.dates[ci])}`, t.title,
-      `<label>Name<input type="text" name="name" list="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
+      `<label>Name<input type="text" name="name" data-suggest="musList" maxlength="60" autocomplete="off" value="${esc(c.name)}"></label>
        <datalist id="musList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
        <label class="check"><input type="checkbox" name="hl" ${c.hl?"checked":""}>${msKind==="mus"?"Music Director (shows in green)":"Highlight in green"}</label>`,
       "Save",
@@ -967,7 +998,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const key=S.singMonth, m=curSing(), b=monthBounds(key);
     const names=[...new Set((m.sections||[]).filter(s=>s.kind==="event").map(s=>s.title).filter(Boolean))];
     smallDialog("Add event","",
-      `<label>Event<input type="text" name="title" required maxlength="60" list="evList" autocomplete="off" placeholder="Christmas Eve Service"></label>
+      `<label>Event<input type="text" name="title" required maxlength="60" data-suggest="evList" autocomplete="off" placeholder="Christmas Eve Service"></label>
        <datalist id="evList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
        <label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}"></label>
        <label>Singers, one per line<textarea name="names" rows="5" placeholder="Au&#10;JL&#10;Diana"></textarea></label>`,
@@ -980,7 +1011,7 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     const key=S.singMonth, sec=curSing().sections[si], it=sec.items[ii], cur=itemPeople(it)[r]||"";
     const names=[...new Set(S.people.filter(p=>p.group==="singers").map(p=>p.name).filter(Boolean))].sort();
     smallDialog(cur?"Edit name":"Add name", `${sec.title}, ${it.date?fmtHead(it.date):""}`,
-      `<label>Name<input type="text" name="name" list="singList" maxlength="60" autocomplete="off" value="${esc(cur)}"></label>
+      `<label>Name<input type="text" name="name" data-suggest="singList" maxlength="60" autocomplete="off" value="${esc(cur)}"></label>
        <datalist id="singList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`,
       "Save",
       async fd=>{ const v=fd.get("name").trim().replace(/,/g," "); await mutateSing(key,d=>{ const x=d.sections[si].items[ii]; const list=itemPeople(x); while(list.length<=r) list.push(""); list[r]=v; x.team=""; x.names=list.filter(Boolean).join(", "); }); },
@@ -1264,6 +1295,47 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
     else { $("pwErr").hidden=false; $("pwInput").select(); }
   });
 
+  /* ---------- Tap-friendly name suggestions (the browser's built-in dropdown does not work on phones) ---------- */
+  function sugOptions(i){ const f=i.closest("form")||document; const dl=f.querySelector('datalist[id="'+i.dataset.suggest+'"]'); return dl?[...dl.options].map(o=>o.value):[]; }
+  function sugBox(i){ if(!i._sug){ const b=document.createElement("div"); b.className="sug"; b.hidden=true; b.setAttribute("role","listbox"); (i.closest(".addrow")||i.closest("label")||i).insertAdjacentElement("afterend",b); i._sug=b; } return i._sug; }
+  function showSug(i,all){
+    const box=sugBox(i), q=all?"":norm(i.value);
+    const opts=sugOptions(i).filter(o=>!q||(norm(o).includes(q)&&norm(o)!==q));
+    box.innerHTML=opts.map(o=>`<button type="button" role="option" tabindex="-1">${esc(o)}</button>`).join("");
+    box.hidden=!opts.length;
+  }
+  const isSug=el=>el&&el.matches&&el.matches("input[data-suggest]");
+  document.addEventListener("focusin",e=>{ if(isSug(e.target)) showSug(e.target,true); });
+  document.addEventListener("input",e=>{ if(isSug(e.target)) showSug(e.target); });
+  document.addEventListener("focusout",e=>{ const i=e.target; if(isSug(i)) setTimeout(()=>{ if(i._sug) i._sug.hidden=true; },150); });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&isSug(e.target)&&e.target._sug) e.target._sug.hidden=true; });
+  document.addEventListener("pointerdown",e=>{ if(e.target.closest&&e.target.closest(".sug")) e.preventDefault(); });
+  document.addEventListener("click",e=>{
+    const b=e.target.closest&&e.target.closest(".sug button"); if(!b) return;
+    const box=b.parentElement, i=[...document.querySelectorAll("input[data-suggest]")].find(x=>x._sug===box); if(!i) return;
+    i.value=b.textContent; box.hidden=true;
+  });
+
+  /* ---------- Page transitions ---------- */
+  let lastView="", lastSub="";
+  function maybeAnimate(){
+    const loading=S.db&&!(S.gotEvents&&S.gotPeople&&S.gotSched&&S.gotSing);
+    const view=S.view+"|"+(loading?"L":"R");
+    const sub=[S.mainTab,S.musTab,S.singTab,S.danceTab,S.musMonth,S.singMonth,S.danceMonth,S.mainMonth,S.filter].join("|");
+    const v=$("view"), t=$("vtitle");
+    if(view!==lastView){
+      /* a different page: the whole page glides in */
+      lastView=view; lastSub=sub;
+      v.classList.remove("anim-sub");
+      [v,t].forEach(el=>{ el.classList.remove("anim-in"); void el.offsetWidth; el.classList.add("anim-in"); });
+      try{ const m=document.querySelector("main"); if(m&&m.scrollTo) m.scrollTo({top:0,behavior:"smooth"}); window.scrollTo({top:0,behavior:"smooth"}); }catch(_){}
+    } else if(sub!==lastSub){
+      /* same page, other tab or month: the title and the tab bar stay still, only the content below fades in */
+      lastSub=sub;
+      v.classList.remove("anim-in"); v.classList.remove("anim-sub"); void v.offsetWidth; v.classList.add("anim-sub");
+    }
+  }
+
   /* ---------- Firebase / Firestore ---------- */
   const firebaseConfig = {
     apiKey: "AIzaSyDj7VkKcLUNXhqK41PthPTBtTH-aXy3Dvo",
@@ -1277,12 +1349,12 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   /* Default data. It is written to Firestore once, the first time the page loads and Firestore is empty. */
   const SEED={"events":[],"people":[],"musicSchedule":[{"id":"2026-12","data":{"evRows":["Drummer","Acoustic Guitarist","Bassist","Electric Guitarist","Keyboardist"],"events":[{"cells":[{"hl":false,"name":""},{"hl":false,"name":"Clarence"},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-11","title":"LPC"},{"cells":[{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-12","title":"Festival of Talent"},{"cells":[{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""},{"hl":false,"name":""}],"date":"2026-12-25","title":"Worship Night"}],"month":"2026-12","tables":[{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Jed"},{"hl":false,"name":"Clarence"},{"hl":false,"name":"JJ"},{"hl":false,"name":"Clarence"}],"label":"Drummer"},{"cells":[{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Abby"},{"hl":false,"name":"Kuya Jonathan"}],"label":"Acoustic Guitarist"},{"cells":[{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"},{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"}],"label":"Bassist"},{"cells":[{"hl":true,"name":"JJ"},{"hl":false,"name":"Cristian"},{"hl":true,"name":"Cristian"},{"hl":true,"name":"JJ"}],"label":"Electric Guitarist"},{"cells":[{"hl":false,"name":"Faith"},{"hl":true,"name":"Angel beth"},{"hl":false,"name":"Ate Rose"},{"hl":false,"name":"Ate Rose"}],"label":"Keyboardist"}],"title":"Sunday Service"},{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Jed"},{"hl":false,"name":"JJ"},{"hl":false,"name":"JJ"},{"hl":false,"name":"JJ"}],"label":"Drummer"},{"cells":[{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Kuya Jonathan"},{"hl":false,"name":"Abby"},{"hl":false,"name":"Kuya Jonathan"}],"label":"Acoustic Guitarist"},{"cells":[{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"},{"hl":false,"name":"Dennis"},{"hl":false,"name":"Sonny"}],"label":"Bassist"},{"cells":[{"hl":false,"name":"JJ"},{"hl":false,"name":"Cristian"},{"hl":false,"name":"Cristian"},{"hl":false,"name":"Cristian"}],"label":"Electric Guitarist"},{"cells":[{"hl":false,"name":"Faith"},{"hl":false,"name":"Angel beth"},{"hl":false,"name":"Ate Rose"},{"hl":false,"name":"Ate Rose"}],"label":"Keyboardist"}],"title":"SOW Training"}],"updatedAt":1795812758903}}],"danceSchedule":[{"id":"2026-12","data":{"month":"2026-12","tables":[{"dates":["2026-12-06","2026-12-13","2026-12-20","2026-12-27"],"rows":[{"cells":[{"hl":false,"name":"Hannah"},{"hl":false,"name":"JL"},{"hl":false,"name":"Tita Anna"},{"hl":false,"name":"Kaycee"}],"label":"Leader"},{"cells":[{"hl":false,"name":"Noah"},{"hl":false,"name":"Diana"},{"hl":false,"name":"Mikay"},{"hl":false,"name":"Babeng"}],"label":"Dancer"},{"cells":[{"hl":false,"name":"Princess"},{"hl":false,"name":"Daves"},{"hl":false,"name":"Princess"},{"hl":false,"name":"Diana"}],"label":"Dancer"}],"title":"Sunday Service"}],"updatedAt":1795796029914}}],"singerSchedule":[{"id":"2026-12","data":{"month":"2026-12","note":"","sections":[{"items":[{"date":"2026-12-06","names":"Jerico/Mike, JM, Angel, Daves","team":""},{"date":"2026-12-13","names":"Emman, Abby, Nilgen, Au","team":""},{"date":"2026-12-20","names":"Jerico/Mike, JM, Angel, Daves","team":""},{"date":"2026-12-27","names":"Emman, Abby, Nilgen, Au","team":""}],"kind":"grid","title":"Sunday Service"},{"items":[{"date":"2026-12-06","names":"","team":""},{"date":"2026-12-13","names":"Abby, Mikay, Diana, Daniel","team":""},{"date":"2026-12-20","names":"","team":""},{"date":"2026-12-27","names":"","team":""}],"kind":"grid","title":"Training"},{"items":[{"date":"2026-12-11","names":"Emman","team":""}],"kind":"event","title":"LPC"},{"items":[{"date":"2026-12-12","names":"Au, JL, Diana, Princess","team":""}],"kind":"event","title":"Festival of Talent"},{"items":[{"date":"2026-12-25","names":"ACTS","team":""}],"kind":"event","title":"Worship Night"}],"updatedAt":1795795842084}}],"meta":{"meta/settings":{"name":"JIA Sta.Maria","subtitle":"CMA Schedule"}}};
   const seedList=col=>(SEED[col]||[]).map(d=>({id:d.id,...clone(d.data)}));
-  function goLocal(){
+  function goLocal(why){
     S.db=null; S.local=true; S.canWrite=readUnlocked(); applyWriteMode();
     S.events=seedList("events"); S.people=seedList("people"); S.musList=seedList("musicSchedule"); S.sing=seedList("singerSchedule"); S.dance=seedList("danceSchedule");
     S.settings=clone(SEED.meta["meta/settings"]||{}); renderBrand();
     setSync(false,"Offline");
-    $("notice").textContent="Couldn't connect to Firebase, so changes here last only until you close the page. Check your internet connection and reload.";
+    $("notice").textContent=`Couldn't connect to Firebase${why?" ("+why+")":""}, so changes here last only until you close the page. Open the page from your hosted link and check your internet connection.`;
     render();
   }
   async function seedIfEmpty(db){
@@ -1303,9 +1375,9 @@ table.tm{border-collapse:collapse;width:100%;background:var(--surface);font-size
   S.canWrite=readUnlocked(); updateLockUi(); renderBrand(); route();
 
   (async ()=>{
-    if(!window.firebase||!firebase.firestore){ goLocal(); return; }
+    if(!window.firebase||!firebase.firestore){ goLocal("the Firebase scripts did not load"); return; }
     let db;
-    try{ firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ console.error(e); goLocal(); return; }
+    try{ firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ console.error(e); goLocal(String(e&&e.message||e)); return; }
     S.db=db; S.canWrite=readUnlocked(); applyWriteMode(); render();
     const timer=setTimeout(()=>{ if(!(S.gotEvents&&S.gotPeople&&S.gotSched&&S.gotSing)){ setSync(false,"Can't reach saved data yet"); } },10000);
     const settle=snap=>{ if(S.gotEvents&&S.gotPeople&&S.gotSched&&S.gotSing&&!snap.metadata.fromCache){ clearTimeout(timer); setSync(true,"Live"); } };
