@@ -820,13 +820,26 @@ nav a:hover{transform:translateX(3px)}
         if(sg){ S.sgMonth=null; await removeSing(key); } else { S.month=null; await removeMonth(key); }
         toast("Month deleted"); });
   }
+  /* An event added on both Singers and Musicians is shown once on Lineup Overview, so deleting it removes both copies. */
+  async function dropSingEvent(title,date){
+    const key=String(date||"").slice(0,7), m=S.sing.find(x=>x.id===key);
+    if(!m||!(m.sections||[]).some(sc=>sc.kind==="event"&&norm(sc.title)===norm(title)&&(sc.items||[]).some(i=>i.date===date))) return;
+    await mutateSing(key,d=>{ d.sections=(d.sections||[]).map(sc=>(sc.kind==="event"&&norm(sc.title)===norm(title))?{...sc,items:(sc.items||[]).filter(i=>i.date!==date)}:sc).filter(sc=>sc.kind!=="event"||(sc.items||[]).length); });
+  }
+  async function dropMusEvent(title,date){
+    const key=String(date||"").slice(0,7), m=S.musList.find(x=>x.id===key);
+    if(!m||!(m.events||[]).some(e=>e.date===date&&norm(e.title)===norm(title))) return;
+    await mutateMonth(key,d=>{ d.events=(d.events||[]).filter(e=>!(e.date===date&&norm(e.title)===norm(title))); });
+  }
   function openEvTitle(p){
     const sg=p==="sg", key=sg?S.sgMonth:S.month, m=sg?curSing():curMonth(), cur=m.evTitle||"Other Events";
     smallDialog("Table settings","Other Events",`<label>Table name<input type="text" name="title" required maxlength="60" value="${esc(cur)}"></label>`,"Save",
       async fd=>{ const v=fd.get("title").trim(); await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=v; }); },
       "Remove all events",
-      async()=>{ if(!await askConfirm("Remove every event in this table?")) throw {code:"cancel"};
-        await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=""; if(sg) d.sections=(d.sections||[]).filter(x=>x.kind!=="event"); else d.events=[]; }); });
+      async()=>{ if(!await askConfirm("Remove every event in this table? Matching events on the other page and Lineup Overview are removed too.")) throw {code:"cancel"};
+        const gone=sg?(m.sections||[]).filter(x=>x.kind==="event").flatMap(x=>(x.items||[]).map(i=>({title:x.title,date:i.date}))):(m.events||[]).map(e=>({title:e.title,date:e.date}));
+        await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=""; if(sg) d.sections=(d.sections||[]).filter(x=>x.kind!=="event"); else d.events=[]; });
+        for(const g of gone) await (sg?dropMusEvent:dropSingEvent)(g.title,g.date); });
   }
   function openEvRow(ri){
     const m=curMonth(), key=S.month, labels=evRowLabels(m), isNew=ri==null;
@@ -854,7 +867,7 @@ nav a:hover{transform:translateX(3px)}
           else { d.events[ei].title=title; d.events[ei].date=date; }
           d.events.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); },
       ei==null?null:"Remove event",
-      async()=>{ if(!await askConfirm(`Remove ${ev.title||"this event"}?`)) throw {code:"cancel"}; await mutateMonth(key,d=>{ d.events.splice(ei,1); }); });
+      async()=>{ if(!await askConfirm(`Remove ${ev.title||"this event"}? It is also removed from the Singers schedule and Lineup Overview.`)) throw {code:"cancel"}; await mutateMonth(key,d=>{ d.events.splice(ei,1); }); await dropSingEvent(ev.title,ev.date); });
   }
   function openEvCell(ei,ri){
     const m=curMonth(), key=S.month, ev=(m.events||[])[ei]; if(!ev) return;
@@ -1142,14 +1155,14 @@ nav a:hover{transform:translateX(3px)}
       async fd=>{ const v={date:fd.get("date"),team:"",names:splitLines(fd.get("names")).join(", ")};
         await mutateSing(key,d=>{ const s=d.sections[si]; s.items=s.items||[]; if(ii==null) s.items.push(v); else s.items[ii]=v; s.items.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); },
       ii==null?null:"Remove date",
-      async()=>{ if(!await askConfirm("Remove this date and its names?")) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections[si].items.splice(ii,1); }); });
+      async()=>{ if(!await askConfirm("Remove this date and its names?"+(sec.kind==="event"?" It is also removed from the Musicians schedule and Lineup Overview.":""))) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections[si].items.splice(ii,1); if(sec.kind==="event"&&!d.sections[si].items.length) d.sections.splice(si,1); }); if(sec.kind==="event") await dropMusEvent(sec.title,it.date); });
   }
   function openSingSec(si){
     const key=S.sgMonth, sec=curSing().sections[si];
     smallDialog("Rename section","",`<label>Section name<input type="text" name="title" required maxlength="60" value="${esc(sec.title)}"></label>`,"Save",
       async fd=>{ await mutateSing(key,d=>{ d.sections[si].title=fd.get("title").trim(); }); },
       "Remove section",
-      async()=>{ if(!await askConfirm(`Remove ${sec.title||"this section"} and its dates?`)) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections.splice(si,1); }); });
+      async()=>{ if(!await askConfirm(`Remove ${sec.title||"this section"} and its dates?${sec.kind==="event"?" It is also removed from the Musicians schedule and Lineup Overview.":""}`)) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections.splice(si,1); }); if(sec.kind==="event") for(const it of (sec.items||[])) await dropMusEvent(sec.title,it.date); });
   }
   function openSingAddSec(){
     const key=S.sgMonth;
