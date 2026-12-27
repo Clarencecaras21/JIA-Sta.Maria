@@ -400,6 +400,20 @@ nav a:hover{transform:translateX(3px)}
   /* The grid schedule code serves Musicians, Dancers and Presiders; msKind picks which one. */
   let msKind="mus";
   const KIND_GROUP={mus:"musicians",dance:"dancers",pres:"presiders"};
+  /* The singers-style schedule (names stacked under each date) also serves Presiders; sgKind picks which one. */
+  let sgKind="sing";
+  Object.defineProperty(S,"sgList",{get(){ return sgKind==="pres"?S.pres:S.sing; }, set(v){ if(sgKind==="pres") S.pres=v; else S.sing=v; }});
+  Object.defineProperty(S,"sgMonth",{get(){ return sgKind==="pres"?S.presMonth:S.singMonth; }, set(v){ if(sgKind==="pres") S.presMonth=v; else S.singMonth=v; }});
+  const sgCol=()=>sgKind==="pres"?"presiderSchedule":"singerSchedule";
+  const SGW=()=>sgKind==="pres"?"Presiders":"Singers";
+  const asKind=(k,fn)=>{ const o=sgKind; sgKind=k; try{ return fn(); } finally{ sgKind=o; } };
+  /* Older Presiders months were saved as grids; show them in the new shape (an empty SOW Training table is dropped). */
+  function presNorm(d){
+    if(!d||d.sections) return d;
+    const secs=(d.tables||[]).map(t=>({title:t.title,kind:"grid",items:(t.dates||[]).map((date,ci)=>({date,team:"",names:(t.rows||[]).map(r=>((r.cells||[])[ci]||{}).name||"").filter(Boolean).join(", ")}))}))
+      .filter(x=>!(/sow/i.test(x.title||"")&&!x.items.some(i=>i.names)));
+    return {id:d.id,month:d.month||d.id,note:"",sections:secs,updatedAt:d.updatedAt};
+  }
   Object.defineProperty(S,"sched",{get(){ return msKind==="dance"?S.dance:msKind==="pres"?S.pres:S.musList; }, set(v){ if(msKind==="dance") S.dance=v; else if(msKind==="pres") S.pres=v; else S.musList=v; }});
   Object.defineProperty(S,"month",{get(){ return msKind==="dance"?S.danceMonth:msKind==="pres"?S.presMonth:S.musMonth; }, set(v){ if(msKind==="dance") S.danceMonth=v; else if(msKind==="pres") S.presMonth=v; else S.musMonth=v; }});
   Object.defineProperty(S,"teams",{get(){ return S.rteams[S.view]||null; }});
@@ -479,10 +493,10 @@ nav a:hover{transform:translateX(3px)}
   }
   function tplSing(key){
     if(!key) return null;
-    const sorted=[...S.sing].sort((a,b)=>a.id.localeCompare(b.id));
+    const sorted=[...S.sgList].sort((a,b)=>a.id.localeCompare(b.id));
     const prev=[...sorted].reverse().find(x=>x.id<key)||sorted[sorted.length-1];
     const grids=prev&&prev.sections?prev.sections.filter(x=>x.kind!=="event").map(x=>x.title):[];
-    const titles=grids.length?grids:["Sunday Service","Training"];
+    const titles=grids.length?grids:(sgKind==="pres"?["Sunday Service"]:["Sunday Service","Training"]);
     return {id:key,month:key,virtual:true,note:"",sections:titles.map(t=>({title:t,kind:"grid",items:sundays(key).map(x=>({date:x,team:"",names:""}))}))};
   }
   async function mutateMonth(key,fn){
@@ -598,11 +612,12 @@ nav a:hover{transform:translateX(3px)}
   function renderInner(){
     renderCounts();
     const v=S.view;
-    msKind = v==="dancers"?"dance":v==="presiders"?"pres":"mus";
+    msKind = v==="dancers"?"dance":"mus";
+    sgKind = v==="presiders"?"pres":"sing";
     document.querySelectorAll("nav a").forEach(a=>{ if(a.dataset.view===v) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
     $("vtitle").textContent = v==="schedule"?"Lineup Overview":GROUPS[v].label;
-    const musSched = (v==="musicians" && S.musTab==="schedule") || (v==="dancers" && S.danceTab==="schedule") || (v==="presiders" && S.presTab==="schedule");
-    const singSched = v==="singers" && S.singTab==="schedule";
+    const musSched = (v==="musicians" && S.musTab==="schedule") || (v==="dancers" && S.danceTab==="schedule");
+    const singSched = (v==="singers" && S.singTab==="schedule") || (v==="presiders" && S.presTab==="schedule");
     const lineup = v==="schedule" && S.mainTab==="lineup";
     $("filter").style.display = (v==="schedule"&&!lineup)?"":"none";
     $("addBtn").textContent = v==="schedule"?"Add event":(musSched||singSched)?"New month":"Add "+GROUPS[v].one;
@@ -614,7 +629,7 @@ nav a:hover{transform:translateX(3px)}
       : v==="musicians"? musTabs()+(musSched?renderMusicSchedule():renderRoster(v)+rosterTeams())
       : v==="singers"? tabsHtml("sing-tab",S.singTab,[["schedule","Schedule"],["roster","Roster"]],"Singers view")+(singSched?renderSingerSchedule():renderRoster(v)+rosterTeams())
       : v==="dancers"? tabsHtml("dance-tab",S.danceTab,[["schedule","Schedule"],["roster","Roster"]],"Dancers view")+(musSched?(S.db&&!S.gotDance?'<div class="empty"><p>Loading…</p></div>':renderMusicSchedule()):renderRoster(v)+rosterTeams())
-      : v==="presiders"? tabsHtml("pres-tab",S.presTab,[["schedule","Schedule"],["roster","Roster"]],"Presiders view")+(musSched?(S.db&&!S.gotPres?'<div class="empty"><p>Loading…</p></div>':renderMusicSchedule()):renderRoster(v)+rosterTeams())
+      : v==="presiders"? tabsHtml("pres-tab",S.presTab,[["schedule","Schedule"],["roster","Roster"]],"Presiders view")+(singSched?(S.db&&!S.gotPres?'<div class="empty"><p>Loading…</p></div>':renderSingerSchedule()):renderRoster(v)+rosterTeams())
       : renderRoster(v);
   }
 
@@ -796,17 +811,17 @@ nav a:hover{transform:translateX(3px)}
     return can&&S.canWrite?`<button type="button" class="ms-title ms-titlebtn" data-act="${act}" title="Month settings">${text}</button>`:`<div class="ms-title">${text}</div>`;
   }
   function openMonthSettings(p){
-    const sg=p==="sg", key=sg?S.singMonth:S.month; if(!key) return;
-    const label=monthLabel(key), kind=sg?"singers":KIND_GROUP[msKind];
+    const sg=p==="sg", key=sg?S.sgMonth:S.month; if(!key) return;
+    const label=monthLabel(key), kind=sg?SGW().toLowerCase():KIND_GROUP[msKind];
     smallDialog(label, kind.charAt(0).toUpperCase()+kind.slice(1)+" schedule",
       `<p style="margin:0;color:var(--muted);font-size:14.5px">Deleting removes every table, date and name saved for this month.</p>`,
       "Close", async()=>{}, "Delete month",
       async()=>{ if(!await askConfirm(`Delete the ${kind} ${label} schedule?`)) throw {code:"cancel"};
-        if(sg){ S.singMonth=null; await removeSing(key); } else { S.month=null; await removeMonth(key); }
+        if(sg){ S.sgMonth=null; await removeSing(key); } else { S.month=null; await removeMonth(key); }
         toast("Month deleted"); });
   }
   function openEvTitle(p){
-    const sg=p==="sg", key=sg?S.singMonth:S.month, m=sg?curSing():curMonth(), cur=m.evTitle||"Other Events";
+    const sg=p==="sg", key=sg?S.sgMonth:S.month, m=sg?curSing():curMonth(), cur=m.evTitle||"Other Events";
     smallDialog("Table settings","Other Events",`<label>Table name<input type="text" name="title" required maxlength="60" value="${esc(cur)}"></label>`,"Save",
       async fd=>{ const v=fd.get("title").trim(); await (sg?mutateSing:mutateMonth)(key,d=>{ d.evTitle=v; }); },
       "Remove all events",
@@ -931,9 +946,9 @@ nav a:hover{transform:translateX(3px)}
 
   /* ---------- singers schedule + lineup ---------- */
   function tabsHtml(act,cur,opts,label){ return `<div class="seg mus-tabs" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button type="button" data-act="${act}" data-tab="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`; }
-  const singKeys=()=>monthRange(S.sing.map(m=>m.id));
+  const singKeys=()=>monthRange(S.sgList.map(m=>m.id));
   function pickFrom(keys,sel){ if(sel&&keys.includes(sel)) return sel; const cur=todayStr().slice(0,7); return keys.find(k=>k>=cur)||keys[keys.length-1]||null; }
-  const curSing=()=>S.sing.find(x=>x.id===S.singMonth)||tplSing(S.singMonth);
+  const curSing=()=>S.sgList.find(x=>x.id===S.sgMonth)||tplSing(S.sgMonth);
   const allTeams=()=>{ const out=[]; ((S.teams&&S.teams.sets)||[]).forEach(s=>(s.teams||[]).forEach(t=>out.push({set:s,team:t}))); return out; };
   const teamById=id=>allTeams().find(x=>x.team.id===id)||null;
   function itemPeople(it){ if(it.team){ const f=teamById(it.team); return f?(f.team.members||[]).filter(Boolean):[]; } return String(it.names||"").split(",").map(x=>x.trim()).filter(Boolean); }
@@ -943,9 +958,9 @@ nav a:hover{transform:translateX(3px)}
   function lnDate(iso){ if(!iso) return ""; const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}); }
   const newId=()=>"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-  async function saveSing(key,data){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection("singerSchedule").doc(key).set(data); else { const i=S.sing.findIndex(x=>x.id===key); const v={id:key,...data}; if(i>=0) S.sing[i]=v; else S.sing.push(v); render(); } }
-  async function removeSing(key){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection("singerSchedule").doc(key).delete(); else { S.sing=S.sing.filter(x=>x.id!==key); render(); } }
-  async function mutateSing(key,fn){ const m=S.sing.find(x=>x.id===key)||tplSing(key); if(!m) return; const {id,virtual,...data}=clone(m); fn(data); data.updatedAt=Date.now(); await saveSing(key,data); }
+  async function saveSing(key,data){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection(sgCol()).doc(key).set(data); else { const L=S.sgList, i=L.findIndex(x=>x.id===key); const v={id:key,...data}; if(i>=0) L[i]=v; else L.push(v); render(); } }
+  async function removeSing(key){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.collection(sgCol()).doc(key).delete(); else { S.sgList=S.sgList.filter(x=>x.id!==key); render(); } }
+  async function mutateSing(key,fn){ const m=S.sgList.find(x=>x.id===key)||tplSing(key); if(!m) return; const {id,virtual,...data}=clone(m); fn(data); data.updatedAt=Date.now(); await saveSing(key,data); }
   async function saveTeams(data){ if(!S.canWrite) throw {code:"locked"}; if(S.db) await S.db.doc("meta/teams-"+S.view).set(data); else { S.rteams[S.view]=data; render(); } }
   async function mutateTeams(fn){ const d=clone(S.teams||{sets:[]}); fn(d); d.updatedAt=Date.now(); await saveTeams(d); }
 
@@ -990,7 +1005,7 @@ nav a:hover{transform:translateX(3px)}
     if(!cols) return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody><tr><td colspan="${span}" class="sg-empty">${w?"Add a date with the + button.":"No dates yet."}</td></tr></tbody></table></div>`;
     const ppl=items.map(itemPeople), n=Math.max(1,...ppl.map(p=>p.length))+(w?1:0), add=w?'<td class="ms-add"></td>':"";
     let body="";
-    for(let r=0;r<n;r++) body+=`<tr>${r===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Singers</th>`:""}${items.map((it,ii)=>`<td>${sgc("sg-cell",{s:si,i:ii,r},esc(ppl[ii][r]||""),r===ppl[ii].length?"Add":"")}</td>`).join("")}${add}</tr>`;
+    for(let r=0;r<n;r++) body+=`<tr>${r===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">${SGW()}</th>`:""}${items.map((it,ii)=>`<td>${sgc("sg-cell",{s:si,i:ii,r},esc(ppl[ii][r]||""),r===ppl[ii].length?"Add":"")}</td>`).join("")}${add}</tr>`;
     return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   }
   function eventsTable(m){
@@ -1008,7 +1023,7 @@ nav a:hover{transform:translateX(3px)}
     return `<div class="ms-wrap"><table class="ms sg"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   }
   function openAddEvent(){
-    const key=S.singMonth, m=curSing(), b=monthBounds(key);
+    const key=S.sgMonth, m=curSing(), b=monthBounds(key);
     const names=[...new Set((m.sections||[]).filter(s=>s.kind==="event").map(s=>s.title).filter(Boolean))];
     smallDialog("Add event","",
       `<label>Event<input type="text" name="title" required maxlength="60" data-suggest="evList" autocomplete="off" placeholder="Christmas Eve Service"></label>
@@ -1021,8 +1036,8 @@ nav a:hover{transform:translateX(3px)}
           if(!s){ s={title,kind:"event",items:[]}; d.sections.push(s); } s.items=s.items||[]; s.items.push(v); s.items.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); });
   }
   function openSingCell(si,ii,r){
-    const key=S.singMonth, sec=curSing().sections[si], it=sec.items[ii], cur=itemPeople(it)[r]||"";
-    const names=[...new Set(S.people.filter(p=>p.group==="singers").map(p=>p.name).filter(Boolean))].sort();
+    const key=S.sgMonth, sec=curSing().sections[si], it=sec.items[ii], cur=itemPeople(it)[r]||"";
+    const names=[...new Set(S.people.filter(p=>p.group===(sgKind==="pres"?"presiders":"singers")).map(p=>p.name).filter(Boolean))].sort();
     smallDialog(cur?"Edit name":"Add name", `${sec.title}, ${it.date?fmtHead(it.date):""}`,
       `<label>Name<input type="text" name="name" data-suggest="singList" maxlength="60" autocomplete="off" value="${esc(cur)}"></label>
        <datalist id="singList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`,
@@ -1032,14 +1047,14 @@ nav a:hover{transform:translateX(3px)}
       async()=>{ await mutateSing(key,d=>{ const x=d.sections[si].items[ii]; const list=itemPeople(x); list.splice(r,1); x.team=""; x.names=list.join(", "); }); });
   }
   function renderSingerSchedule(){
-    const keys=singKeys(), key=pickFrom(keys,S.singMonth), w=S.canWrite; S.singMonth=key;
-    if(!key) return `<div class="empty"><h3>No singer schedule yet</h3><p>Create a month to lay out who sings at each service and event.</p>${w?'<button class="btn" type="button" data-act="sg-newmonth">New month</button>':""}</div>`;
+    const keys=singKeys(), key=pickFrom(keys,S.sgMonth), w=S.canWrite; S.sgMonth=key;
+    if(!key) return `<div class="empty"><h3>No ${sgKind==="pres"?"presider":"singer"} schedule yet</h3><p>Create a month to lay out who ${sgKind==="pres"?"presides":"sings"} at each service.</p>${w?'<button class="btn" type="button" data-act="sg-newmonth">New month</button>':""}</div>`;
     const m=curSing();
-    return monthNav("sg",keys,key,"singSel",!m.virtual)+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" Singers Schedule","sg-month",!m.virtual)}
+    return monthNav("sg",keys,key,"singSel",!m.virtual)+`<div class="ms-sheet">${monthTitle(esc(monthLabel(key))+" "+SGW()+" Schedule","sg-month",!m.virtual)}
       ${(m.sections||[]).map((s,si)=>s.kind==="event"?"":singerTable(s,si)).join("")}
-      ${eventsTable(m)}
+      ${sgKind==="pres"?"":eventsTable(m)}
       ${w?'<button class="btn ghost" type="button" data-act="sg-addsec">Add table</button>':""}
-      ${m.note?`<p class="sg-note">${btnOrText("sg-note",{},"Note: "+esc(m.note),"")}</p>`:(w?'<p class="sg-note"><button type="button" class="txtbtn add" data-act="sg-note">+ Add note</button></p>':"")}
+      ${sgKind==="pres"?"":m.note?`<p class="sg-note">${btnOrText("sg-note",{},"Note: "+esc(m.note),"")}</p>`:(w?'<p class="sg-note"><button type="button" class="txtbtn add" data-act="sg-note">+ Add note</button></p>':"")}
     </div>`;
   }
 
@@ -1053,7 +1068,7 @@ nav a:hover{transform:translateX(3px)}
   }
   function lineupTable(t,sec,dt,pt){
     const items=(sec&&sec.items)||[];
-    const dates=[...new Set([...(t.dates||[]),...items.map(i=>i.date).filter(Boolean),...((dt&&dt.dates)||[]),...((pt&&pt.dates)||[])])].sort();
+    const dates=[...new Set([...(t.dates||[]),...items.map(i=>i.date).filter(Boolean),...((dt&&dt.dates)||[]),...(((pt&&pt.items)||[]).map(i=>i.date).filter(Boolean))])].sort();
     const cols=dates.length+1;
     const head=`<tr><th class="ms-sub ln-title" colspan="${cols}">${esc(t.title||"")}</th></tr><tr><th class="ln-corner"></th>${dates.map(d=>`<th>${fmtHead(d)}</th>`).join("")}</tr>`;
     const gridRows=(tb,lab)=>(tb.rows||[]).map(r=>`<tr><th scope="row" class="ms-label">${esc(lab(r.label))}</th>${dates.map(d=>{ const ci=(tb.dates||[]).indexOf(d); const c=ci>=0?((r.cells||[])[ci]||{}):{}; return `<td class="${c.hl?"hl":""}">${esc(c.name||"")}</td>`; }).join("")}</tr>`).join("");
@@ -1068,9 +1083,13 @@ nav a:hover{transform:translateX(3px)}
       if(body) body+=gap();
       body+=`<tr class="ln-group"><th colspan="${cols}">Dancers</th></tr>`+gridRows(dt,l=>l||"");
     }
-    if(pt&&(pt.rows||[]).length){
-      if(body) body+=gap();
-      body+=`<tr class="ln-group"><th colspan="${cols}">Presiders</th></tr>`+gridRows(pt,l=>l||"");
+    if(pt){
+      const pp=dates.map(d=>(pt.items||[]).filter(i=>i.date===d).flatMap(itemPeople));
+      if(pp.some(x=>x.length)){
+        const n=Math.max(1,...pp.map(x=>x.length));
+        if(body) body+=gap();
+        for(let i=0;i<n;i++) body+=`<tr>${i===0?`<th scope="row" class="ms-label wl-label" rowspan="${n}">Presiders</th>`:""}${pp.map(x=>`<td>${esc(x[i]||"")}</td>`).join("")}</tr>`;
+      }
     }
     return `<div class="ms-wrap"><table class="ms ln"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   }
@@ -1090,9 +1109,9 @@ nav a:hover{transform:translateX(3px)}
   function renderLineup(){
     const keys=lineKeys(), key=pickFrom(keys,S.mainMonth); S.mainMonth=key;
     if(!key) return `<div class="empty"><h3>No lineup yet</h3><p>Fill in the <a href="#musicians">Musicians</a>, <a href="#singers">Singers</a>, <a href="#dancers">Dancers</a> and <a href="#presiders">Presiders</a> schedules and they’ll appear here together.</p></div>`;
-    const mus=S.musList.find(x=>x.id===key)||tplGrid(S.musList,key,"mus"), sing=S.sing.find(x=>x.id===key)||tplSing(key), dance=S.dance.find(x=>x.id===key)||tplGrid(S.dance,key,"dance"), pres=S.pres.find(x=>x.id===key)||tplGrid(S.pres,key,"pres");
+    const mus=S.musList.find(x=>x.id===key)||tplGrid(S.musList,key,"mus"), sing=S.sing.find(x=>x.id===key)||tplSing(key), dance=S.dance.find(x=>x.id===key)||tplGrid(S.dance,key,"dance"), pres=asKind("pres",()=>S.pres.find(x=>x.id===key)||tplSing(key));
     const secs=(sing&&sing.sections)||[], grids=secs.filter(s=>s.kind!=="event"), events=secs.filter(s=>s.kind==="event");
-    const dts=(dance&&dance.tables)||[], pts=(pres&&pres.tables)||[], usedS=new Set(), usedD=new Set(), usedP=new Set();
+    const dts=(dance&&dance.tables)||[], pts=((pres&&pres.sections)||[]).filter(x=>x.kind!=="event"), usedS=new Set(), usedD=new Set(), usedP=new Set();
     const blocks=((mus&&mus.tables)||[]).map(t=>{ const j=matchIdx(grids,t.title,usedS), k=matchIdx(dts,t.title,usedD), q=matchIdx(pts,t.title,usedP);
       return {title:t.title,html:lineupTable(t,j>=0?grids[j]:null,k>=0?dts[k]:null,q>=0?pts[q]:null)}; });
     grids.forEach((s,i)=>{ if(!usedS.has(i)){ usedS.add(i); const k=matchIdx(dts,s.title,usedD), q=matchIdx(pts,s.title,usedP); blocks.push({title:s.title,html:lineupTable({title:s.title},s,k>=0?dts[k]:null,q>=0?pts[q]:null)}); } });
@@ -1115,30 +1134,30 @@ nav a:hover{transform:translateX(3px)}
 
   function monthBounds(key){ const [y,m]=key.split("-").map(Number); const last=new Date(y,m,0).getDate(); return {min:key+"-01",max:key+"-"+String(last).padStart(2,"0")}; }
   function openSingItem(si,ii){
-    const key=S.singMonth, sec=curSing().sections[si], it=ii==null?{date:"",team:"",names:""}:sec.items[ii], b=monthBounds(key);
+    const key=S.sgMonth, sec=curSing().sections[si], it=ii==null?{date:"",team:"",names:""}:sec.items[ii], b=monthBounds(key);
     smallDialog(ii==null?"Add date":"Edit date", sec.title,
       `<label>Date<input type="date" name="date" required min="${b.min}" max="${b.max}" value="${esc(it.date)}"></label>
-       <label>Singers, one per line<textarea name="names" rows="5">${esc(itemPeople(it).join("\n"))}</textarea></label>`,
+       <label>${SGW()}, one per line<textarea name="names" rows="5">${esc(itemPeople(it).join("\n"))}</textarea></label>`,
       ii==null?"Add date":"Save",
       async fd=>{ const v={date:fd.get("date"),team:"",names:splitLines(fd.get("names")).join(", ")};
         await mutateSing(key,d=>{ const s=d.sections[si]; s.items=s.items||[]; if(ii==null) s.items.push(v); else s.items[ii]=v; s.items.sort((a,c)=>String(a.date).localeCompare(String(c.date))); }); },
       ii==null?null:"Remove date",
-      async()=>{ if(!await askConfirm("Remove this date and its singers?")) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections[si].items.splice(ii,1); }); });
+      async()=>{ if(!await askConfirm("Remove this date and its names?")) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections[si].items.splice(ii,1); }); });
   }
   function openSingSec(si){
-    const key=S.singMonth, sec=curSing().sections[si];
+    const key=S.sgMonth, sec=curSing().sections[si];
     smallDialog("Rename section","",`<label>Section name<input type="text" name="title" required maxlength="60" value="${esc(sec.title)}"></label>`,"Save",
       async fd=>{ await mutateSing(key,d=>{ d.sections[si].title=fd.get("title").trim(); }); },
       "Remove section",
       async()=>{ if(!await askConfirm(`Remove ${sec.title||"this section"} and its dates?`)) throw {code:"cancel"}; await mutateSing(key,d=>{ d.sections.splice(si,1); }); });
   }
   function openSingAddSec(){
-    const key=S.singMonth;
+    const key=S.sgMonth;
     smallDialog("Add table","Starts with every Sunday of the month.",`<label>Table name<input type="text" name="title" required maxlength="60" placeholder="Midweek Practice"></label>`,"Add table",
       async fd=>{ await mutateSing(key,d=>{ d.sections=d.sections||[]; d.sections.push({title:fd.get("title").trim(),kind:"grid",items:sundays(key).map(x=>({date:x,team:"",names:""}))}); }); });
   }
   function openSingNote(){
-    const key=S.singMonth, m=curSing();
+    const key=S.sgMonth, m=curSing();
     smallDialog("Note","Shown in red under the schedule and on the main lineup.",`<label>Note<textarea name="note" maxlength="1000">${esc(m.note)}</textarea></label>`,"Save",
       async fd=>{ await mutateSing(key,d=>{ d.note=fd.get("note").trim(); }); },
       m.note?"Remove note":null, async()=>{ await mutateSing(key,d=>{ d.note=""; }); });
@@ -1148,12 +1167,12 @@ nav a:hover{transform:translateX(3px)}
     if(keys.length){ const [y,mo]=keys[keys.length-1].split("-").map(Number); const n=new Date(y,mo,1); def=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"); }
     smallDialog("New month","Starts with every Sunday of the month and the same tables as the latest month.",`<label>Month<input type="month" name="month" required value="${def}"></label>`,"Create month",
       async fd=>{ const k=fd.get("month"); if(!/^\d{4}-\d{2}$/.test(k)) throw {code:"bad"};
-        if(keys.includes(k)){ S.singMonth=k; render(); return; }
-        const prev=keys.length?S.sing.find(x=>x.id===keys[keys.length-1]):null;
+        if(keys.includes(k)){ S.sgMonth=k; render(); return; }
+        const prev=keys.length?S.sgList.find(x=>x.id===keys[keys.length-1]):null;
         const grids=prev&&prev.sections?prev.sections.filter(s=>s.kind!=="event").map(s=>s.title):[];
-        const titles=grids.length?grids:["Sunday Service","Training"];
+        const titles=grids.length?grids:(sgKind==="pres"?["Sunday Service"]:["Sunday Service","Training"]);
         await saveSing(k,{month:k,note:"",updatedAt:Date.now(),sections:titles.map(t=>({title:t,kind:"grid",items:sundays(k).map(x=>({date:x,team:"",names:""}))}))});
-        S.singMonth=k; render(); });
+        S.sgMonth=k; render(); });
   }
   const splitLines=v=>String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);
   function memberFields(set,members){
@@ -1211,14 +1230,14 @@ nav a:hover{transform:translateX(3px)}
     if(act==="dance-tab"){ S.danceTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
     if(act==="pres-tab"){ S.presTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
     if(act==="sing-tab"){ S.singTab=a.dataset.tab; S.q=""; $("search").value=""; render(); }
-    const sk=singKeys(), sx=sk.indexOf(S.singMonth), lk=lineKeys(), lx=lk.indexOf(S.mainMonth);
+    const sk=singKeys(), sx=sk.indexOf(S.sgMonth), lk=lineKeys(), lx=lk.indexOf(S.mainMonth);
     const ds=a.dataset, sN=Number(ds.s), iN=Number(ds.i), tN=Number(ds.t);
-    if(act==="sg-prev"&&sx>0){ S.singMonth=sk[sx-1]; render(); }
-    if(act==="sg-next"&&sx<sk.length-1){ S.singMonth=sk[sx+1]; render(); }
+    if(act==="sg-prev"&&sx>0){ S.sgMonth=sk[sx-1]; render(); }
+    if(act==="sg-next"&&sx<sk.length-1){ S.sgMonth=sk[sx+1]; render(); }
     if(act==="ln-prev"&&lx>0){ S.mainMonth=lk[lx-1]; render(); }
     if(act==="ln-next"&&lx<lk.length-1){ S.mainMonth=lk[lx+1]; render(); }
     if(act==="sg-newmonth") openSingNewMonth();
-    if(act==="sg-delmonth"){ const key=S.singMonth; askConfirm(`Delete the singers ${monthLabel(key)} schedule?`).then(ok=>{ if(!ok) return; S.singMonth=null; return removeSing(key).then(()=>toast("Month deleted")); }).catch(handleWriteError); }
+    if(act==="sg-delmonth"){ const key=S.sgMonth; askConfirm(`Delete the ${SGW().toLowerCase()} ${monthLabel(key)} schedule?`).then(ok=>{ if(!ok) return; S.sgMonth=null; return removeSing(key).then(()=>toast("Month deleted")); }).catch(handleWriteError); }
     if(act==="sg-item") openSingItem(sN,iN);
     if(act==="sg-cell") openSingCell(sN,iN,Number(ds.r));
     if(act==="sg-additem") openSingItem(sN,null);
@@ -1254,12 +1273,12 @@ nav a:hover{transform:translateX(3px)}
   });
   $("view").addEventListener("change",e=>{
     if(e.target.id==="monthSel"){ S.month=e.target.value; render(); }
-    if(e.target.id==="singSel"){ S.singMonth=e.target.value; render(); }
+    if(e.target.id==="singSel"){ S.sgMonth=e.target.value; render(); }
     if(e.target.id==="lineSel"){ S.mainMonth=e.target.value; render(); }
   });
   $("addBtn").addEventListener("click",()=> !S.canWrite?null:S.view==="schedule"?openEvent(null)
-    : ((S.view==="musicians"&&S.musTab==="schedule")||(S.view==="dancers"&&S.danceTab==="schedule")||(S.view==="presiders"&&S.presTab==="schedule"))?openNewMonth()
-    : (S.view==="singers"&&S.singTab==="schedule")?openSingNewMonth() : openPerson(null,S.view));
+    : ((S.view==="musicians"&&S.musTab==="schedule")||(S.view==="dancers"&&S.danceTab==="schedule"))?openNewMonth()
+    : ((S.view==="singers"&&S.singTab==="schedule")||(S.view==="presiders"&&S.presTab==="schedule"))?openSingNewMonth() : openPerson(null,S.view));
   $("brandEdit").addEventListener("click",openBrand);
   $("search").addEventListener("input",e=>{ S.q=e.target.value.trim().toLowerCase(); render(); });
   $("filter").addEventListener("click",e=>{
@@ -1370,7 +1389,7 @@ nav a:hover{transform:translateX(3px)}
   const seedList=col=>(SEED[col]||[]).map(d=>({id:d.id,...clone(d.data)}));
   function goLocal(why){
     S.db=null; S.local=true; S.canWrite=readUnlocked(); applyWriteMode();
-    S.events=seedList("events"); S.people=seedList("people"); S.musList=seedList("musicSchedule"); S.sing=seedList("singerSchedule"); S.dance=seedList("danceSchedule"); S.pres=seedList("presiderSchedule");
+    S.events=seedList("events"); S.people=seedList("people"); S.musList=seedList("musicSchedule"); S.sing=seedList("singerSchedule"); S.dance=seedList("danceSchedule"); S.pres=seedList("presiderSchedule").map(presNorm);
     S.settings=clone(SEED.meta["meta/settings"]||{}); renderBrand();
     setSync(false,"Offline");
     $("notice").textContent=`Couldn't connect to Firebase${why?" ("+why+")":""}, so changes here last only until you close the page. Open the page from your hosted link and check your internet connection.`;
@@ -1408,7 +1427,7 @@ nav a:hover{transform:translateX(3px)}
     db.collection("people").onSnapshot(snap=>{ S.people=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotPeople=true; settle(snap); render(); },onErr);
     db.collection("musicSchedule").onSnapshot(snap=>{ S.musList=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotSched=true; settle(snap); render(); },onErr);
     db.collection("danceSchedule").onSnapshot(snap=>{ S.dance=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotDance=true; render(); },onErr);
-    db.collection("presiderSchedule").onSnapshot(snap=>{ S.pres=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotPres=true; render(); },onErr);
+    db.collection("presiderSchedule").onSnapshot(snap=>{ S.pres=snap.docs.map(d=>presNorm({id:d.id,...d.data()})); S.gotPres=true; render(); },onErr);
     db.collection("singerSchedule").onSnapshot(snap=>{ S.sing=snap.docs.map(d=>({id:d.id,...d.data()})); S.gotSing=true; settle(snap); render(); },onErr);
     ["musicians","singers","dancers","presiders"].forEach(g=>db.doc("meta/teams-"+g).onSnapshot(snap=>{ S.rteams[g]=snap.exists?clone(snap.data()):null; render(); },()=>{}));
     db.doc("meta/settings").onSnapshot(snap=>{ S.settings=snap.exists?{...snap.data()}:{}; renderBrand(); },()=>{});
